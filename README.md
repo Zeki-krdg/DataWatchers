@@ -15,8 +15,8 @@ Birden fazla depodaki ürünlerin stok giriş/çıkış, transfer, arama, sıral
 
 | # | Ad Soyad | Öğrenci No | GitHub | Rol |
 |---|----------|------------|--------|-----|
-| 1 | **Muhammed Zeki Karadağ** | 02240201162 | [@Zeki-krdg](https://github.com/Zeki-krdg) | Ekip Koordinatörü — Çekirdek model & veri katmanı |
-| 2 | **Avaşin Adar Bayram** | 02240201207 | [@adarbayram](https://github.com/adarbayram) | Depo yönetimi, menü arayüzü, test & dokümantasyon |
+| 1 | **Muhammed Zeki Karadağ** | 02240201162 | [@Zeki-krdg](https://github.com/Zeki-krdg) | Ekip Koordinatörü — Çekirdek model & veri katmanı ,menü arayüzü|
+| 2 | **Avaşin Adar Bayram** | 02240201207 | [@adarbayram](https://github.com/adarbayram) | Depo yönetimi,  test & dokümantasyon |
 | 3 | **Muzaffer Kalay** | 02240201174 | [@muzafferKalay](https://github.com/muzafferKalay) | Stok işlemleri (Stack, Queue, Heap) |
 | 4 | **Fırat Yağan** | 02240201150 | [@firatyagan](https://github.com/firatyagan) | Arama, sıralama & raporlama |
 
