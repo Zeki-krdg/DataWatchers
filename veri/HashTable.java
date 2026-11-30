@@ -5,7 +5,10 @@ Projemizde ürünleri ID numaralarına göre hızlı bir şekilde bulabilmek iç
 Hash fonksiyonu sayesinde ürün ID'sini bir dizi indeksine dönüştürüyoruz. Böylece arama, ekleme ve silme işlemlerini ortalama O(1) zaman karmaşıklığında gerçekleştirebiliyoruz. 
 Aynı indekse birden fazla ürün denk geldiğinde çakışma oluşuyor. Bu problemi çözmek için Separate Chaining yöntemini, yani bağlı liste yapısını kullandık. 
 Ayrıca tablo doluluk oranı %75'e ulaştığında Rehash işlemiyle kapasiteyi artırıyoruz. 
-
+Çünkü aynı indekse denk gelen ürünlerin kaybolmasını önlemek ve birden fazla ürünü aynı indeks altında saklayabilmek için Separate Chaining yöntemini kullandık.
+Çakışma olduğunda başka bir indekse gitmiyoruz. Aynı indeks altında bağlı listeyi büyütüyoruz.
+Aynı indekse gelen ürünleri bağlı liste şeklinde birbirine bağlıyoruz. Kodda sonraki değişkeni ile yeni ürünü mevcut listenin başına bağlıyoruz.
+Böylece aynı indekste birden fazla ürünü kayıpsız şekilde tutabiliyoruz.
 */
 
 package veri;
