@@ -1,3 +1,13 @@
+/*
+neden hash table veri yapsını kullandık ve neden bağlı listeyi kullandık?..
+
+Projemizde ürünleri ID numaralarına göre hızlı bir şekilde bulabilmek için Hash Table veri yapısını kullandık.
+Hash fonksiyonu sayesinde ürün ID'sini bir dizi indeksine dönüştürüyoruz. Böylece arama, ekleme ve silme işlemlerini ortalama O(1) zaman karmaşıklığında gerçekleştirebiliyoruz. 
+Aynı indekse birden fazla ürün denk geldiğinde çakışma oluşuyor. Bu problemi çözmek için Separate Chaining yöntemini, yani bağlı liste yapısını kullandık. 
+Ayrıca tablo doluluk oranı %75'e ulaştığında Rehash işlemiyle kapasiteyi artırıyoruz. 
+
+*/
+
 package veri;
 
 import model.Urun;
