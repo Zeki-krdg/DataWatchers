@@ -20,9 +20,7 @@ import java.util.List;
  */
 public class DosyaYoneticisi {
 
-    // =========================================================================
     // Ürün CSV İşlemleri
-    // =========================================================================
 
     /**
      * CSV dosyasındaki tüm ürünleri okuyup liste olarak döner.
@@ -85,9 +83,7 @@ public class DosyaYoneticisi {
         }
     }
 
-    // =========================================================================
     // Depo CSV İşlemleri
-    // =========================================================================
 
     /**
      * CSV dosyasındaki tüm depoları okuyup liste olarak döner.
@@ -150,9 +146,7 @@ public class DosyaYoneticisi {
         }
     }
 
-    // =========================================================================
     // Stok Hareketi CSV İşlemleri
-    // =========================================================================
 
     public static List<StokHareketi> hareketleriYukle(String dosyaYolu) {
         List<StokHareketi> liste = new ArrayList<>();
