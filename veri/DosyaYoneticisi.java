@@ -1,3 +1,13 @@
+/*
+
+Bu sınıfta dosya yönetimi işlemlerini gerçekleştirdik. Ürün, depo ve stok hareketlerini CSV dosyalarından okuyup 
+program içerisinde kullanmak ve yapılan değişiklikleri tekrar dosyaya kaydetmek için oluşturduk.
+Veri yapısı olarak ArrayList kullandık. Çünkü dosyadan okunacak eleman sayısı önceden belli değil ve dinamik olarak eleman eklememiz gerekiyor. 
+BufferedReader ile dosyadan okuma, BufferedWriter ile dosyaya yazma işlemlerini gerçekleştirdik 
+
+*/
+
+
 package veri;
 
 import model.Depo;
