@@ -1,3 +1,3 @@
-id,ad,kategori,fiyat,adet,kritikSeviye,depoId
-1,XDsaprail,ilaç,754.9,21000,2000,2
-2,XDdesport,ilaç,980.0,35000,3000,1
+id,ad,kategori,fiyat,adet,kritikSeviye,depoId,depoStoklari
+1,XDsaprail,ilaç,754.9,21000,2000,2,2:21000
+2,XDdesport,ilaç,980.0,35000,3000,1,1:35000
