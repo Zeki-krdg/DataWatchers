@@ -71,7 +71,7 @@ public class DosyaYoneticisi {
         try (BufferedWriter bw = new BufferedWriter(
                 new OutputStreamWriter(new FileOutputStream(dosya), StandardCharsets.UTF_8))) {
             // Başlık satırı
-            bw.write("id,ad,kategori,fiyat,adet,kritikSeviye,depoId");
+            bw.write("id,ad,kategori,fiyat,adet,kritikSeviye,depoId,depoStoklari");
             bw.newLine();
 
             if (urunler != null) {
@@ -81,7 +81,7 @@ public class DosyaYoneticisi {
                 }
             }
         } catch (Exception e) {
-            System.err.println("Ürünler kaydedilirken hata oluştu: " + e.getMessage());
+            throw new IllegalStateException("Ürünler kaydedilemedi: " + e.getMessage(), e);
         }
     }
 
@@ -146,7 +146,7 @@ public class DosyaYoneticisi {
                 }
             }
         } catch (Exception e) {
-            System.err.println("Depolar kaydedilirken hata oluştu: " + e.getMessage());
+            throw new IllegalStateException("Depolar kaydedilemedi: " + e.getMessage(), e);
         }
     }
 
@@ -198,7 +198,7 @@ public class DosyaYoneticisi {
                 }
             }
         } catch (Exception e) {
-            System.err.println("Stok hareketleri kaydedilirken hata oluştu: " + e.getMessage());
+            throw new IllegalStateException("Stok hareketleri kaydedilemedi: " + e.getMessage(), e);
         }
     }
 }

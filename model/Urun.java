@@ -1,6 +1,9 @@
 package model;
 
 import java.util.Objects;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Urun varlık (entity) sınıfı.
@@ -14,6 +17,7 @@ public class Urun implements Comparable<Urun> {
     private int adet;
     private int kritikSeviye;
     private int depoId;
+    private final Map<Integer, Integer> depoStoklari = new LinkedHashMap<>();
 
     public Urun() {
     }
@@ -26,6 +30,9 @@ public class Urun implements Comparable<Urun> {
         this.adet = adet;
         this.kritikSeviye = kritikSeviye;
         this.depoId = depoId;
+        if (depoId > 0 && adet > 0) {
+            depoStoklari.put(depoId, adet);
+        }
     }
 
     // --- Getter ve Setter Metotları ---
@@ -63,11 +70,11 @@ public class Urun implements Comparable<Urun> {
     }
 
     public int getAdet() {
-        return adet;
+        return depoStoklari.values().stream().mapToInt(Integer::intValue).sum();
     }
 
     public void setAdet(int adet) {
-        this.adet = adet;
+        setDepoStok(depoId, adet);
     }
 
     public int getKritikSeviye() {
@@ -84,6 +91,32 @@ public class Urun implements Comparable<Urun> {
 
     public void setDepoId(int depoId) {
         this.depoId = depoId;
+        if (depoId > 0 && depoStoklari.isEmpty() && adet > 0) {
+            depoStoklari.put(depoId, adet);
+        }
+    }
+
+    public int getDepoAdedi(int depoId) {
+        return depoStoklari.getOrDefault(depoId, 0);
+    }
+
+    public void setDepoStok(int depoId, int miktar) {
+        if (depoId <= 0) {
+            throw new IllegalArgumentException("Depo ID pozitif olmalıdır.");
+        }
+        if (miktar < 0) {
+            throw new IllegalArgumentException("Stok miktarı negatif olamaz.");
+        }
+        if (miktar == 0) {
+            depoStoklari.remove(depoId);
+        } else {
+            depoStoklari.put(depoId, miktar);
+        }
+        adet = getAdet();
+    }
+
+    public Map<Integer, Integer> getDepoStoklari() {
+        return Collections.unmodifiableMap(depoStoklari);
     }
 
     // --- Yardımcı Metotlar ---
@@ -100,7 +133,14 @@ public class Urun implements Comparable<Urun> {
      * Format: id,ad,kategori,fiyat,adet,kritikSeviye,depoId
      */
     public String toCSV() {
-        return id + "," + ad + "," + kategori + "," + fiyat + "," + adet + "," + kritikSeviye + "," + depoId;
+        StringBuilder stokDagilimi = new StringBuilder();
+        for (Map.Entry<Integer, Integer> stok : depoStoklari.entrySet()) {
+            if (stokDagilimi.length() > 0) {
+                stokDagilimi.append('|');
+            }
+            stokDagilimi.append(stok.getKey()).append(':').append(stok.getValue());
+        }
+        return id + "," + ad + "," + kategori + "," + fiyat + "," + getAdet() + "," + kritikSeviye + "," + depoId + "," + stokDagilimi;
     }
 
     /**
@@ -113,7 +153,7 @@ public class Urun implements Comparable<Urun> {
         if (csvSatir == null || csvSatir.trim().isEmpty()) {
             return null;
         }
-        String[] parcalar = csvSatir.split(",");
+        String[] parcalar = csvSatir.split(",", -1);
         if (parcalar.length < 7) {
             throw new IllegalArgumentException("Geçersiz Urun CSV satırı (en az 7 sütun bekleniyor): " + csvSatir);
         }
@@ -129,7 +169,24 @@ public class Urun implements Comparable<Urun> {
         int kritikSeviye = Integer.parseInt(parcalar[5].trim());
         int depoId = Integer.parseInt(parcalar[6].trim());
 
-        return new Urun(id, ad, kategori, fiyat, adet, kritikSeviye, depoId);
+        Urun urun = new Urun(id, ad, kategori, fiyat, adet, kritikSeviye, depoId);
+        if (parcalar.length >= 8 && !parcalar[7].trim().isEmpty()) {
+            urun.depoStoklari.clear();
+            for (String depoStok : parcalar[7].split("\\|")) {
+                String[] degerler = depoStok.split(":");
+                if (degerler.length != 2) {
+                    throw new IllegalArgumentException("Geçersiz depo stok dağılımı: " + depoStok);
+                }
+                int stokDepoId = Integer.parseInt(degerler[0].trim());
+                int stokMiktari = Integer.parseInt(degerler[1].trim());
+                if (stokDepoId <= 0 || stokMiktari <= 0) {
+                    throw new IllegalArgumentException("Depo ID ve stok miktarı pozitif olmalıdır.");
+                }
+                urun.depoStoklari.put(stokDepoId, stokMiktari);
+            }
+            urun.adet = urun.getAdet();
+        }
+        return urun;
     }
 
     @Override
@@ -142,6 +199,7 @@ public class Urun implements Comparable<Urun> {
                 ", adet=" + adet +
                 ", kritikSeviye=" + kritikSeviye +
                 ", depoId=" + depoId +
+                ", depoStoklari=" + depoStoklari +
                 (isKritikSeviyede() ? " [KRİTİK STOK!]" : "") +
                 '}';
     }

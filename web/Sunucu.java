@@ -22,7 +22,7 @@ import java.util.*;
  */
 public class Sunucu {
 
-    private static final int PORT = 8080;
+    private static final int PORT = Integer.getInteger("datawatchers.port", 8080);
     private static final String DOSYA_URUNLER = "data/urunler.csv";
     private static final String DOSYA_DEPOLAR = "data/depolar.csv";
     private static final String DOSYA_HAREKETLER = "data/stok_hareketleri.csv";
@@ -72,7 +72,7 @@ public class Sunucu {
         server.createContext("/api/stok-hareketi", new StokHareketiHandler());
         server.createContext("/api/hareketler", new HareketlerHandler());
 
-        server.setExecutor(null); // varsayılan executor
+        server.setExecutor(java.util.concurrent.Executors.newSingleThreadExecutor());
         server.start();
 
         System.out.println("=========================================================");
@@ -129,6 +129,8 @@ public class Sunucu {
                 return;
             }
 
+            verileriYukle();
+
             List<Urun> tumUrunler = urunTablosu.hepsiniAl();
             int toplamCesit = tumUrunler.size();
             int toplamAdet = 0;
@@ -166,6 +168,7 @@ public class Sunucu {
             }
 
             if ("GET".equalsIgnoreCase(metod)) {
+                verileriYukle();
                 // Tüm ürünleri JSON olarak listele
                 List<Urun> urunler = urunTablosu.hepsiniAl();
                 StringBuilder sb = new StringBuilder("[");
@@ -176,6 +179,7 @@ public class Sunucu {
                 sb.append("]");
                 cevapGonder(exchange, 200, "application/json; charset=UTF-8", sb.toString());
             } else if ("POST".equalsIgnoreCase(metod)) {
+                verileriYukle();
                 // Ürün Ekle / Güncelle
                 String body = istekGovdesiOku(exchange);
                 Map<String, String> parametreler = jsonNesnesiParcala(body);
@@ -189,15 +193,29 @@ public class Sunucu {
                     int kritikSeviye = Integer.parseInt(parametreler.getOrDefault("kritikSeviye", "0"));
                     int depoId = Integer.parseInt(parametreler.getOrDefault("depoId", "1"));
 
-                    Urun urun = new Urun(id, ad, kategori, fiyat, adet, kritikSeviye, depoId);
+                    if (id <= 0 || ad.isEmpty() || fiyat < 0 || adet < 0 || kritikSeviye < 0 || !depoVarMi(depoId)) {
+                        throw new IllegalArgumentException("Ürün bilgileri geçersiz veya seçilen depo bulunamadı.");
+                    }
+                    Urun urun = urunTablosu.bul(id);
+                    if (urun == null) {
+                        urun = new Urun(id, ad, kategori, fiyat, adet, kritikSeviye, depoId);
+                    } else {
+                        urun.setAd(ad);
+                        urun.setKategori(kategori);
+                        urun.setFiyat(fiyat);
+                        urun.setKritikSeviye(kritikSeviye);
+                        urun.setDepoId(depoId);
+                        urun.setDepoStok(depoId, adet);
+                    }
                     urunTablosu.ekle(id, urun);
                     verileriKaydet();
 
                     cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"basarili\":true,\"mesaj\":\"Ürün kaydedildi.\"}");
                 } catch (Exception e) {
-                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + e.getMessage() + "\"}");
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
                 }
             } else if ("DELETE".equalsIgnoreCase(metod)) {
+                verileriYukle();
                 // Ürün Sil (?id=101)
                 String query = exchange.getRequestURI().getQuery();
                 Map<String, String> qp = queryParcala(query);
@@ -232,6 +250,7 @@ public class Sunucu {
             }
 
             if ("GET".equalsIgnoreCase(metod)) {
+                verileriYukle();
                 StringBuilder sb = new StringBuilder("[");
                 for (int i = 0; i < depolar.size(); i++) {
                     Depo d = depolar.get(i);
@@ -254,7 +273,7 @@ public class Sunucu {
                     verileriKaydet();
                     cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"basarili\":true,\"mesaj\":\"Depo eklendi.\"}");
                 } catch (Exception e) {
-                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + e.getMessage() + "\"}");
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
                 }
             }
         }
@@ -273,6 +292,7 @@ public class Sunucu {
             }
 
             if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                verileriYukle();
                 String body = istekGovdesiOku(exchange);
                 Map<String, String> p = jsonNesnesiParcala(body);
                 try {
@@ -286,20 +306,35 @@ public class Sunucu {
                         return;
                     }
 
-                    int kaynakDepo = urun.getDepoId();
+                    int kaynakDepo = Integer.parseInt(p.getOrDefault("kaynakDepoId", String.valueOf(urun.getDepoId())));
+                    if (miktar <= 0 || !depoVarMi(kaynakDepo)) {
+                        throw new IllegalArgumentException("Miktar ve kaynak depo geçerli olmalıdır.");
+                    }
                     int hedefDepo = kaynakDepo;
 
                     if (StokHareketi.TUR_GIRIS.equalsIgnoreCase(tur)) {
-                        urun.setAdet(urun.getAdet() + miktar);
+                        urun.setDepoStok(kaynakDepo, urun.getDepoAdedi(kaynakDepo) + miktar);
                     } else if (StokHareketi.TUR_CIKIS.equalsIgnoreCase(tur)) {
-                        if (miktar > urun.getAdet()) {
-                            cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Yetersiz stok! Mevcut stok: " + urun.getAdet() + "\"}");
+                        int mevcutStok = urun.getDepoAdedi(kaynakDepo);
+                        if (miktar > mevcutStok) {
+                            cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Yetersiz stok! Seçilen depodaki stok: " + mevcutStok + "\"}");
                             return;
                         }
-                        urun.setAdet(urun.getAdet() - miktar);
+                        urun.setDepoStok(kaynakDepo, mevcutStok - miktar);
                     } else if (StokHareketi.TUR_TRANSFER.equalsIgnoreCase(tur)) {
                         hedefDepo = Integer.parseInt(p.get("hedefDepoId"));
-                        urun.setDepoId(hedefDepo);
+                        int kaynakStok = urun.getDepoAdedi(kaynakDepo);
+                        if (kaynakDepo == hedefDepo || !depoVarMi(hedefDepo)) {
+                            throw new IllegalArgumentException("Kaynak ve hedef depolar farklı ve geçerli olmalıdır.");
+                        }
+                        if (miktar > kaynakStok) {
+                            cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Yetersiz stok! Seçilen kaynak depoda " + kaynakStok + " adet var.\"}");
+                            return;
+                        }
+                        urun.setDepoStok(kaynakDepo, kaynakStok - miktar);
+                        urun.setDepoStok(hedefDepo, urun.getDepoAdedi(hedefDepo) + miktar);
+                    } else {
+                        throw new IllegalArgumentException("Geçersiz stok hareketi türü.");
                     }
 
                     urunTablosu.ekle(urunId, urun);
@@ -307,9 +342,9 @@ public class Sunucu {
                     stokHareketleri.add(sh);
                     verileriKaydet();
 
-                    cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"basarili\":true,\"yeniAdet\":" + urun.getAdet() + "}");
+                    cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"basarili\":true,\"yeniAdet\":" + urun.getAdet() + ",\"kaynakDepoAdedi\":" + urun.getDepoAdedi(kaynakDepo) + "}");
                 } catch (Exception e) {
-                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + e.getMessage() + "\"}");
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
                 }
             }
         }
@@ -326,6 +361,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
+
+            verileriYukle();
 
             StringBuilder sb = new StringBuilder("[");
             for (int i = 0; i < stokHareketleri.size(); i++) {
@@ -344,9 +381,22 @@ public class Sunucu {
     // =========================================================================
 
     private String urunToJson(Urun u) {
+        StringBuilder stokDagilimi = new StringBuilder("[");
+        int index = 0;
+        for (Map.Entry<Integer, Integer> stok : u.getDepoStoklari().entrySet()) {
+            if (index++ > 0) {
+                stokDagilimi.append(",");
+            }
+            stokDagilimi.append(String.format("{\"depoId\":%d,\"adet\":%d}", stok.getKey(), stok.getValue()));
+        }
+        stokDagilimi.append("]");
         return String.format(Locale.US,
-                "{\"id\":%d,\"ad\":\"%s\",\"kategori\":\"%s\",\"fiyat\":%.2f,\"adet\":%d,\"kritikSeviye\":%d,\"depoId\":%d,\"kritik\":%b}",
-                u.getId(), escapeJson(u.getAd()), escapeJson(u.getKategori()), u.getFiyat(), u.getAdet(), u.getKritikSeviye(), u.getDepoId(), u.isKritikSeviyede());
+                "{\"id\":%d,\"ad\":\"%s\",\"kategori\":\"%s\",\"fiyat\":%.2f,\"adet\":%d,\"kritikSeviye\":%d,\"depoId\":%d,\"depoStoklari\":%s,\"kritik\":%b}",
+                u.getId(), escapeJson(u.getAd()), escapeJson(u.getKategori()), u.getFiyat(), u.getAdet(), u.getKritikSeviye(), u.getDepoId(), stokDagilimi, u.isKritikSeviyede());
+    }
+
+    private boolean depoVarMi(int depoId) {
+        return depolar.stream().anyMatch(depo -> depo.getId() == depoId);
     }
 
     private void cevapGonder(HttpExchange exchange, int kod, String contentType, String yanit) throws IOException {

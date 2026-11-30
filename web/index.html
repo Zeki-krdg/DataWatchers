@@ -382,7 +382,7 @@
           <!-- İlaç Seçimi -->
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">İşlem Yapılacak İlaç</label>
-            <select id="stok-urun-select" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            <select id="stok-urun-select" required onchange="stokKaynakDegisti()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
               <!-- JS ile dolar -->
             </select>
           </div>
@@ -507,7 +507,7 @@
             <input type="number" step="0.01" id="form-urun-fiyat" required placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Mevcut Kutu Adedi</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Bu Depodaki Kutu Adedi</label>
             <input type="number" id="form-urun-adet" required placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
           </div>
         </div>
@@ -519,7 +519,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Depo Tesis</label>
-            <select id="form-urun-depo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            <select id="form-urun-depo" onchange="urunDeposuDegisti()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
               <!-- JS ile dolar -->
             </select>
           </div>
@@ -581,15 +581,25 @@
     let globalUrunler = [];
     let globalDepolar = [];
     let globalHareketler = [];
+    let editingProductId = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       verileriYenile();
+      // Her 3 saniyede bir veya sekmeye odaklanıldığında verileri otomatik güncelle
+      setInterval(() => verileriYenile(true), 3000);
+      window.addEventListener('focus', () => verileriYenile(true));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) verileriYenile(true);
+      });
     });
 
-    async function verileriYenile() {
+    async function verileriYenile(sessiz = false) {
       try {
         await Promise.all([durumGetir(), urunleriGetir(), depolariGetir(), hareketleriGetir()]);
-        bildirimGoster('Ecza envanter verileri güncellendi.', 'success');
+        stokUrunSelectDoldur();
+        if (!sessiz) {
+          bildirimGoster('Ecza envanter verileri güncellendi.', 'success');
+        }
       } catch (err) {
         console.error("Yenileme hatası:", err);
       }
@@ -671,7 +681,7 @@
           <td class="py-3 px-4 text-right font-mono font-semibold text-slate-700">${Number(u.fiyat).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</td>
           <td class="py-3 px-4 text-center font-bold ${u.kritik ? 'text-rose-600' : 'text-slate-800'}">${u.adet} <span class="text-[10px] text-slate-400 font-normal">kutu</span></td>
           <td class="py-3 px-4 text-center text-slate-500 text-xs">${u.kritikSeviye} kutu</td>
-          <td class="py-3 px-4 text-slate-600"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs border border-slate-200">${depoAdi}</span></td>
+          <td class="py-3 px-4 text-slate-600"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs border border-slate-200">${getDepoDagilimi(u) || depoAdi}</span></td>
           <td class="py-3 px-4">${kritikRozet}</td>
           <td class="py-3 px-4 text-right space-x-1">
             <button onclick="urunDuzenle(${u.id})" title="İlacı Düzenle" class="p-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-teal-700 transition border border-slate-200"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -714,8 +724,8 @@
       container.innerHTML = '';
 
       globalDepolar.forEach(d => {
-        const depodakiUrunler = globalUrunler.filter(u => u.depoId === d.id);
-        const toplamAdet = depodakiUrunler.reduce((acc, curr) => acc + curr.adet, 0);
+        const depodakiUrunler = globalUrunler.filter(u => depoStokAdedi(u, d.id) > 0);
+        const toplamAdet = depodakiUrunler.reduce((acc, curr) => acc + depoStokAdedi(curr, d.id), 0);
         const dolulukOrani = Math.min(100, Math.round((toplamAdet / d.kapasite) * 100));
 
         const div = document.createElement('div');
@@ -745,9 +755,9 @@
       grid.innerHTML = '';
 
       globalDepolar.forEach(d => {
-        const depodakiUrunler = globalUrunler.filter(u => u.depoId === d.id);
-        const toplamAdet = depodakiUrunler.reduce((acc, curr) => acc + curr.adet, 0);
-        const toplamTutar = depodakiUrunler.reduce((acc, curr) => acc + (curr.adet * curr.fiyat), 0);
+        const depodakiUrunler = globalUrunler.filter(u => depoStokAdedi(u, d.id) > 0);
+        const toplamAdet = depodakiUrunler.reduce((acc, curr) => acc + depoStokAdedi(curr, d.id), 0);
+        const toplamTutar = depodakiUrunler.reduce((acc, curr) => acc + (depoStokAdedi(curr, d.id) * curr.fiyat), 0);
         const dolulukOrani = Math.min(100, Math.round((toplamAdet / d.kapasite) * 100));
 
         const card = document.createElement('div');
@@ -827,7 +837,7 @@
       const filtrelenmis = globalUrunler.filter(u => {
         const adEslesir = u.ad.toLowerCase().includes(arama) || String(u.id).includes(arama);
         const katEslesir = kat === "" || u.kategori === kat;
-        const depEslesir = dep === "" || String(u.depoId) === dep;
+        const depEslesir = dep === "" || depoStokAdedi(u, Number(dep)) > 0;
         return adEslesir && katEslesir && depEslesir;
       });
 
@@ -858,42 +868,71 @@
       globalDepolar.forEach(d => {
         const opt = `<option value="${d.id}">${escapeHTML(d.ad)} (Tesis #${d.id})</option>`;
         formDepo.innerHTML += opt;
-        transferHedef.innerHTML += opt;
       });
+      stokKaynakDegisti();
     }
 
     function stokUrunSelectDoldur() {
       const select = document.getElementById('stok-urun-select');
       select.innerHTML = '';
       globalUrunler.forEach(u => {
-        select.innerHTML += `<option value="${u.id}">${u.id} - ${escapeHTML(u.ad)} (${u.adet} kutu - ${getDepoAdi(u.depoId)})</option>`;
+        const stoklar = u.depoStoklari && u.depoStoklari.length > 0
+          ? u.depoStoklari
+          : [{ depoId: u.depoId, adet: 0 }];
+        stoklar.forEach(stok => {
+          select.innerHTML += `<option value="${u.id}|${stok.depoId}">${u.id} - ${escapeHTML(u.ad)} (${stok.adet} kutu - ${getDepoAdi(stok.depoId)})</option>`;
+        });
+      });
+      stokKaynakDegisti();
+    }
+
+    function stokKaynakDegisti() {
+      const hedefSelect = document.getElementById('stok-hedef-depo-select');
+      if (!hedefSelect) return;
+      const selected = document.getElementById('stok-urun-select').value.split('|');
+      const kaynakDepoId = Number(selected[1]);
+      hedefSelect.innerHTML = '';
+      globalDepolar.filter(d => d.id !== kaynakDepoId).forEach(d => {
+        hedefSelect.innerHTML += `<option value="${d.id}">${escapeHTML(d.ad)} (Tesis #${d.id})</option>`;
       });
     }
 
     function urunModalAc(duzenleMi = false) {
       document.getElementById('urun-modal-baslik').textContent = duzenleMi ? 'İlaç Bilgilerini Güncelle' : 'Yeni İlaç Kaydı';
       document.getElementById('form-urun-id').disabled = duzenleMi;
+      editingProductId = duzenleMi ? Number(document.getElementById('form-urun-id').value) : null;
       document.getElementById('urun-modal').classList.remove('hidden');
     }
 
     function urunModalKapat() {
       document.getElementById('urun-modal').classList.add('hidden');
       document.getElementById('urun-form').reset();
+      editingProductId = null;
     }
 
     function urunDuzenle(id) {
       const u = globalUrunler.find(item => item.id === id);
       if (!u) return;
 
+      const depoId = u.depoId;
       document.getElementById('form-urun-id').value = u.id;
       document.getElementById('form-urun-ad').value = u.ad;
       document.getElementById('form-urun-kategori').value = u.kategori;
       document.getElementById('form-urun-fiyat').value = u.fiyat;
-      document.getElementById('form-urun-adet').value = u.adet;
+      document.getElementById('form-urun-adet').value = depoStokAdedi(u, depoId);
       document.getElementById('form-urun-kritik').value = u.kritikSeviye;
       document.getElementById('form-urun-depo').value = u.depoId;
 
       urunModalAc(true);
+    }
+
+    function urunDeposuDegisti() {
+      if (editingProductId === null) return;
+      const urun = globalUrunler.find(item => item.id === editingProductId);
+      const depoId = Number(document.getElementById('form-urun-depo').value);
+      if (urun) {
+        document.getElementById('form-urun-adet').value = depoStokAdedi(urun, depoId);
+      }
     }
 
     async function urunKaydet(e) {
@@ -949,6 +988,7 @@
       const hedefAlan = document.getElementById('stok-hedef-depo-alani');
       if (tur === 'TRANSFER') {
         hedefAlan.classList.remove('hidden');
+        stokKaynakDegisti();
       } else {
         hedefAlan.classList.add('hidden');
       }
@@ -957,11 +997,13 @@
     async function stokHareketiUygula(e) {
       e.preventDefault();
       const tur = document.querySelector('input[name="stokTur"]:checked').value;
-      const urunId = document.getElementById('stok-urun-select').value;
+      const urunSecimi = document.getElementById('stok-urun-select').value.split('|');
+      const urunId = urunSecimi[0];
+      const kaynakDepoId = urunSecimi[1];
       const miktar = document.getElementById('stok-miktar').value;
       const hedefDepoId = document.getElementById('stok-hedef-depo-select').value;
 
-      const veri = { urunId, tur, miktar, hedefDepoId };
+      const veri = { urunId, tur, miktar, kaynakDepoId, hedefDepoId };
 
       try {
         const res = await fetch('/api/stok-hareketi', {
@@ -987,7 +1029,10 @@
       sekmeDegistir('stok');
       document.querySelector('input[name="stokTur"][value="GIRIS"]').checked = true;
       stokTurDegisti();
-      document.getElementById('stok-urun-select').value = urunId;
+      const urunSelect = document.getElementById('stok-urun-select');
+      const secenek = [...urunSelect.options].find(option => option.value.startsWith(`${urunId}|`));
+      if (secenek) urunSelect.value = secenek.value;
+      stokKaynakDegisti();
       document.getElementById('stok-miktar').focus();
     }
 
@@ -1044,6 +1089,17 @@
     function getDepoAdi(depoId) {
       const d = globalDepolar.find(item => item.id === Number(depoId));
       return d ? d.ad : `Tesis #${depoId}`;
+    }
+
+    function depoStokAdedi(urun, depoId) {
+      const stok = (urun.depoStoklari || []).find(item => item.depoId === Number(depoId));
+      return stok ? stok.adet : 0;
+    }
+
+    function getDepoDagilimi(urun) {
+      return (urun.depoStoklari || [])
+        .map(stok => `${escapeHTML(getDepoAdi(stok.depoId))}: ${stok.adet}`)
+        .join(', ');
     }
 
     function escapeHTML(str) {
