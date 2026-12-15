@@ -23,9 +23,8 @@ import java.util.List;
  */
 public class HashTable {
 
-    // -------------------------------------------------------------------------
+    
     // Sabitler
-    // -------------------------------------------------------------------------
 
     /** Tablonun başlangıç kapasitesi (asal sayı seçmek çakışmayı azaltır). */
     private static final int BASLANGIC_KAPASITESI = 17;
@@ -36,9 +35,7 @@ public class HashTable {
      */
     private static final double YUK_FAKTORU_ESIGI = 0.75;
 
-    // -------------------------------------------------------------------------
     // İç sınıf: Entry (Düğüm)
-    // -------------------------------------------------------------------------
 
     /**
      * Tek bir anahtar-değer çiftini tutan düğüm.
@@ -57,9 +54,8 @@ public class HashTable {
         }
     }
 
-    // -------------------------------------------------------------------------
     // Alanlar
-    // -------------------------------------------------------------------------
+    
 
     /** Hash tablosunun slot dizisi; her eleman bir bağlı liste başıdır. */
     private Entry[] tablo;
@@ -70,9 +66,7 @@ public class HashTable {
     /** Şu anki kapasite (slot sayısı). */
     private int kapasite;
 
-    // -------------------------------------------------------------------------
     // Kurucu
-    // -------------------------------------------------------------------------
 
     /** Varsayılan kapasiteyle boş bir Hash Table oluşturur. */
     public HashTable() {
@@ -95,9 +89,8 @@ public class HashTable {
         this.boyut    = 0;
     }
 
-    // =========================================================================
     // Ana Hash Fonksiyonu
-    // =========================================================================
+    
 
     /**
      * Verilen {@code urunId} için tablodaki slot indeksini hesaplar.
@@ -112,9 +105,7 @@ public class HashTable {
         return Math.abs(urunId) % kapasite;
     }
 
-    // =========================================================================
     // Temel İşlemler
-    // =========================================================================
 
     /**
      * Tabloya yeni bir ürün ekler veya aynı ID'ye sahip mevcut ürünü günceller.
@@ -210,9 +201,7 @@ public class HashTable {
         return null; // bulunamadı
     }
 
-    // =========================================================================
     // Yardımcı Metotlar
-    // =========================================================================
 
     /**
      * Tablonun belirtilen ID'ye sahip bir ürün içerip içermediğini döner.
@@ -271,9 +260,7 @@ public class HashTable {
         boyut = 0;
     }
 
-    // =========================================================================
     // Rehash (Yeniden Yapılandırma)
-    // =========================================================================
 
     /**
      * Yük faktörü eşiği aşıldığında çağrılır.
@@ -332,9 +319,8 @@ public class HashTable {
         return true;
     }
 
-    // =========================================================================
     // Teşhis / Debug
-    // =========================================================================
+    
 
     /**
      * Tablonun mevcut durumunu konsola yazar.
