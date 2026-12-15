@@ -15,8 +15,8 @@ Birden fazla depodaki ürünlerin stok giriş/çıkış, transfer, arama, sıral
 
 | # | Ad Soyad | Öğrenci No | GitHub | Rol |
 |---|----------|------------|--------|-----|
-| 1 | **Muhammed Zeki Karadağ** | 02240201162 | [@Zeki-krdg](https://github.com/Zeki-krdg) | Ekip Koordinatörü — Çekirdek model & veri katmanı |
-| 2 | **Avaşin Adar Bayram** | 02240201207 | [@adarbayram](https://github.com/adarbayram) | Depo yönetimi, menü arayüzü, test & dokümantasyon |
+| 1 | **Muhammed Zeki Karadağ** | 02240201162 | [@Zeki-krdg](https://github.com/Zeki-krdg) | Ekip Koordinatörü — Çekirdek model & veri katmanı - menü arayüzü|
+| 2 | **Avaşin Adar Bayram** | 02240201207 | [@adarbayram](https://github.com/adarbayram) | Depo yönetimi,  test & dokümantasyon |
 | 3 | **Muzaffer Kalay** | 02240201174 | [@muzafferKalay](https://github.com/muzafferKalay) | Stok işlemleri (Stack, Queue, Heap) |
 | 4 | **Fırat Yağan** | 02240201150 | [@firatyagan](https://github.com/firatyagan) | Arama, sıralama & raporlama |
 
@@ -328,11 +328,13 @@ java -cp out main.Main
 
 ### `data/urunler.csv`
 ```
-id,ad,kategori,fiyat,adet,kritikSeviye,depoId
-101,Laptop,Elektronik,25000.0,15,5,1
-102,Kablosuz Mouse,Elektronik,450.0,3,10,1
+id,ad,kategori,fiyat,adet,kritikSeviye,depoId,depoStoklari
+101,Laptop,Elektronik,25000.0,15,5,1,1:10|2:5
+102,Kablosuz Mouse,Elektronik,450.0,3,10,1,1:3
 ...
 ```
+
+`adet` toplam stok miktarıdır. `depoStoklari` alanı `depoId:miktar` çiftlerini `|` ile ayırarak her depodaki miktarı saklar. Eski, yedi sütunlu ürün kayıtları da okunur ve ilk kayıtta bulunan depo/miktar dağılımı olarak kabul edilir. Web arayüzü ve konsol aynı CSV dosyalarını kullanır; konsol menüleri dosyaları yeniden okuyarak tarayıcıdan yapılan güncellemeleri gösterir.
 
 ### `data/depolar.csv`
 ```
