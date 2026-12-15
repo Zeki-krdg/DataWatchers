@@ -1,4 +1,8 @@
 package arama;
+
+import java.util.ArrayList;
+import java.util.List;
+
 public class AVL{
 
     // AVL ağacında her ürün bir düğümde tutulur.
@@ -147,6 +151,40 @@ public class AVL{
     // Ürünleri fiyata göre düşükten yükseğe yazdırır.
     public void fiyataGoreListele() {
         siraliListele(kok);
+    }
+
+    // Ürünleri fiyata göre düşükten yükseğe liste halinde döndürür.
+    public List<UrunBilgisi> siraliListeAl() {
+        List<UrunBilgisi> liste = new ArrayList<>();
+        siraliListeTopla(kok, liste);
+        return liste;
+    }
+
+    private void siraliListeTopla(UrunDugumu dugum, List<UrunBilgisi> liste) {
+        if (dugum == null) return;
+        siraliListeTopla(dugum.sol, liste);
+        liste.add(new UrunBilgisi(dugum.ad, dugum.fiyat, dugum.miktar));
+        siraliListeTopla(dugum.sag, liste);
+    }
+
+    // Belirtilen [minFiyat, maxFiyat] aralığındaki ürünleri AVL ağacında budamalı (pruning) olarak arar.
+    public List<UrunBilgisi> fiyatAraligiAra(double minFiyat, double maxFiyat) {
+        List<UrunBilgisi> sonuc = new ArrayList<>();
+        fiyatAraligiTopla(kok, minFiyat, maxFiyat, sonuc);
+        return sonuc;
+    }
+
+    private void fiyatAraligiTopla(UrunDugumu dugum, double minFiyat, double maxFiyat, List<UrunBilgisi> sonuc) {
+        if (dugum == null) return;
+        if (dugum.fiyat >= minFiyat) {
+            fiyatAraligiTopla(dugum.sol, minFiyat, maxFiyat, sonuc);
+        }
+        if (dugum.fiyat >= minFiyat && dugum.fiyat <= maxFiyat) {
+            sonuc.add(new UrunBilgisi(dugum.ad, dugum.fiyat, dugum.miktar));
+        }
+        if (dugum.fiyat <= maxFiyat) {
+            fiyatAraligiTopla(dugum.sag, minFiyat, maxFiyat, sonuc);
+        }
     }
 
     // Sol alt ağaç, düğüm, sağ alt ağaç sırasıyla dolaşır.

@@ -6,6 +6,7 @@ import model.Urun;
 import veri.DosyaYoneticisi;
 import veri.HashTable;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,9 +21,29 @@ import java.util.Scanner;
 public class Menu {
 
     // Veri Dosyaları Yolları
-    private static final String DOSYA_URUNLER = "data/urunler.csv";
-    private static final String DOSYA_DEPOLAR = "data/depolar.csv";
-    private static final String DOSYA_HAREKETLER = "data/stok_hareketleri.csv";
+    private static final File PROJE_KOKU = kokDizinBul();
+    private static final String DOSYA_URUNLER = new File(PROJE_KOKU, "data/urunler.csv").getPath();
+    private static final String DOSYA_DEPOLAR = new File(PROJE_KOKU, "data/depolar.csv").getPath();
+    private static final String DOSYA_HAREKETLER = new File(PROJE_KOKU, "data/stok_hareketleri.csv").getPath();
+
+    private static File kokDizinBul() {
+        File cwd = new File(".").getAbsoluteFile();
+        if (new File(cwd, "data").isDirectory()) {
+            return cwd;
+        }
+        try {
+            File codeLocation = new File(Menu.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File dir = codeLocation.isFile() ? codeLocation.getParentFile() : codeLocation;
+            for (int i = 0; i < 4 && dir != null; i++) {
+                if (new File(dir, "data").isDirectory()) {
+                    return dir;
+                }
+                dir = dir.getParentFile();
+            }
+        } catch (Exception ignored) {
+        }
+        return cwd;
+    }
 
     private final Scanner scanner;
     private final HashTable urunTablosu;
@@ -353,10 +374,17 @@ public class Menu {
             return;
         }
 
-        int kaynakDepo = urun.getDepoId();
+        int varsayilanDepo = urun.getDepoId();
+        bilgi("Seçilen Ürün: " + urun.getAd() + " | Depo stok dağılımı: " + depoStokDagilimi(urun));
+        depoListesiOzetGoster();
+        int kaynakDepo = intIstegeBagliOku("  Giriş Yapılacak Depo ID [" + varsayilanDepo + "]: ", varsayilanDepo);
+        if (depolar.stream().noneMatch(depo -> depo.getId() == kaynakDepo)) {
+            hata("Depo bulunamadı.");
+            bekle();
+            return;
+        }
         int mevcutStok = urun.getDepoAdedi(kaynakDepo);
-        bilgi("Seçilen Ürün: " + urun.getAd() + " | Depo #" + kaynakDepo + " Stok: " + mevcutStok + " adet");
-        int miktar = intOku("  Giriş Yapılacak Miktar: ", 1, 100000);
+        int miktar = intOku("  Giriş Yapılacak Miktar: ", 1, 1000000);
 
         urun.setDepoStok(kaynakDepo, mevcutStok + miktar);
         urunTablosu.ekle(id, urun);
@@ -365,7 +393,7 @@ public class Menu {
         stokHareketleri.add(sh);
         verileriKaydet();
 
-        basari("Stok girişi kaydedildi! Depodaki yeni stok: " + urun.getDepoAdedi(kaynakDepo) + " adet");
+        basari("Stok girişi kaydedildi! Depo #" + kaynakDepo + " yeni stok: " + urun.getDepoAdedi(kaynakDepo) + " adet");
         bekle();
     }
 
@@ -382,16 +410,17 @@ public class Menu {
             return;
         }
 
-        int kaynakDepo = urun.getDepoId();
+        int varsayilanDepo = urun.getDepoId();
+        bilgi("Seçilen Ürün: " + urun.getAd() + " | Depo stok dağılımı: " + depoStokDagilimi(urun));
+        depoListesiOzetGoster();
+        int kaynakDepo = intIstegeBagliOku("  Çıkış Yapılacak Depo ID [" + varsayilanDepo + "]: ", varsayilanDepo);
         int mevcutStok = urun.getDepoAdedi(kaynakDepo);
-        bilgi("Seçilen Ürün: " + urun.getAd() + " | Depo #" + kaynakDepo + " Stok: " + mevcutStok + " adet");
-        int miktar = intOku("  Çıkış Yapılacak Miktar: ", 1, Math.max(1, mevcutStok));
-
-        if (miktar > mevcutStok) {
-            hata("Yetersiz stok! Mevcut stok (" + mevcutStok + ") talep edilen miktardan (" + miktar + ") az.");
+        if (mevcutStok <= 0) {
+            hata("Seçilen depoda bu ürün için stok bulunmuyor.");
             bekle();
             return;
         }
+        int miktar = intOku("  Çıkış Yapılacak Miktar (1-" + mevcutStok + "): ", 1, mevcutStok);
 
         urun.setDepoStok(kaynakDepo, mevcutStok - miktar);
         urunTablosu.ekle(id, urun);
@@ -400,7 +429,7 @@ public class Menu {
         stokHareketleri.add(sh);
         verileriKaydet();
 
-        basari("Stok çıkışı kaydedildi! Depoda kalan stok: " + urun.getDepoAdedi(kaynakDepo) + " adet");
+        basari("Stok çıkışı kaydedildi! Depo #" + kaynakDepo + " kalan stok: " + urun.getDepoAdedi(kaynakDepo) + " adet");
         if (urun.isKritikSeviyede()) {
             uyari("DİKKAT: Ürün kritik stok seviyesine (" + urun.getKritikSeviye() + ") veya altına indi!");
         }
@@ -444,8 +473,7 @@ public class Menu {
         }
 
         int miktar = intOku("  Transfer Edilecek Miktar (1-" + kaynakStok + "): ", 1, kaynakStok);
-        urun.setDepoStok(kaynakDepo, kaynakStok - miktar);
-        urun.setDepoStok(hedefDepoId, urun.getDepoAdedi(hedefDepoId) + miktar);
+        urun.transferEt(kaynakDepo, hedefDepoId, miktar);
         urunTablosu.ekle(id, urun);
 
         StokHareketi sh = new StokHareketi(id, StokHareketi.TUR_TRANSFER, miktar, kaynakDepo, hedefDepoId);
@@ -789,9 +817,9 @@ public class Menu {
         }
 
         System.out.println();
-        System.out.println("  ┌──────┬──────────────────────┬────────────────┬──────────────┬────────┬────────┬────────────┬──────────────┐");
-        System.out.println("  │ ID   │ Ürün Adı             │ Kategori       │ Fiyat (₺)    │ Adet   │ Kritik │ Depolar    │ Durum        │");
-        System.out.println("  ├──────┼──────────────────────┼────────────────┼──────────────┼────────┼────────┼────────────┼──────────────┤");
+        System.out.println("  ┌──────┬──────────────────────┬────────────────┬──────────────┬────────┬────────┬──────────────────────┬──────────────┐");
+        System.out.println("  │ ID   │ Ürün Adı             │ Kategori       │ Fiyat (₺)    │ Adet   │ Kritik │ Depo Dağılımı        │ Durum        │");
+        System.out.println("  ├──────┼──────────────────────┼────────────────┼──────────────┼────────┼────────┼──────────────────────┼──────────────┤");
 
         int toplamAdet = 0;
         int kritikSayisi = 0;
@@ -805,18 +833,18 @@ public class Menu {
                     ? (Renk.PARLAK_SARI + "⚠ Kritik   " + Renk.SIFIRLA)
                     : (Renk.PARLAK_YESIL + "✓ Normal   " + Renk.SIFIRLA);
 
-            System.out.printf("  │ %-4d │ %-20s │ %-14s │ %12.2f │ %-6d │ %-6d │ %-10s │ %s │%n",
+            System.out.printf("  │ %-4d │ %-20s │ %-14s │ %12.2f │ %-6d │ %-6d │ %-20s │ %s │%n",
                     u.getId(),
                     kirp(u.getAd(), 20),
                     kirp(u.getKategori(), 14),
                     u.getFiyat(),
                     u.getAdet(),
                     u.getKritikSeviye(),
-                    kirp(depoStokDagilimi(u), 10),
+                    kirp(depoStokDagilimi(u), 20),
                     durum);
         }
 
-        System.out.println("  └──────┴──────────────────────┴────────────────┴──────────────┴────────┴────────┴────────────┴──────────────┘");
+        System.out.println("  └──────┴──────────────────────┴────────────────┴──────────────┴────────┴────────┴──────────────────────┴──────────────┘");
         System.out.println("   " + Renk.SILIK + "Toplam:" + Renk.SIFIRLA + " " + Renk.PARLAK_BEYAZ + liste.size() + " ürün" + Renk.SIFIRLA +
                 "  │  " + Renk.SILIK + "Toplam Stok:" + Renk.SIFIRLA + " " + Renk.PARLAK_BEYAZ + toplamAdet + " adet" + Renk.SIFIRLA +
                 (kritikSayisi > 0 ? ("  │  " + Renk.PARLAK_SARI + "⚠ " + kritikSayisi + " kritik stok" + Renk.SIFIRLA) : ""));

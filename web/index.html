@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DataWatchers — Ecza & Medikal Depo Yönetim Sistemi</title>
+  <title>EczaDepo Pro — Ecza Deposu İlaç & Medikal Stok Yönetim Sistemi</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome 6 -->
@@ -11,8 +12,9 @@
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
   <script>
     tailwind.config = {
       theme: {
@@ -50,484 +52,942 @@
   </script>
 
   <style>
-    body { 
+    body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #f8fafc;
       background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
       background-size: 24px 24px;
     }
+
     .soft-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
       box-shadow: 0 4px 20px -2px rgba(148, 163, 184, 0.12);
       transition: all 0.2s ease-in-out;
     }
+
     .soft-card:hover {
       box-shadow: 0 8px 25px -4px rgba(148, 163, 184, 0.2);
     }
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
   </style>
 </head>
+
 <body class="text-soft-text min-h-screen flex flex-col selection:bg-pastel-tealBg selection:text-pastel-teal">
 
   <!-- ========================================================================= -->
-  <!-- ÜST NAVİGASYON (YUMUŞAK PASTEL ECZANE TEMASI) -->
+  <!-- GİRİŞ & ÜYE OL EKRANI (OTURUM AÇILMADAN PANEL GÖRÜNMEZ) -->
   <!-- ========================================================================= -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between">
-      
-      <!-- Marka / Logo -->
-      <div class="flex items-center space-x-3.5">
-        <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center text-white shadow-md shadow-teal-500/20">
-          <i class="fa-solid fa-mortar-pestle text-lg"></i>
-          <!-- Yumuşak Eczane Rozeti -->
-          <div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-rose-500 flex items-center justify-center text-white text-[10px] font-black border-2 border-white shadow">
+  <div id="auth-ekrani" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md">
+      <!-- Logo & Başlık -->
+      <div class="text-center mb-6">
+        <div
+          class="relative inline-flex w-16 h-16 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 items-center justify-center text-white shadow-lg shadow-teal-500/20 mb-3">
+          <i class="fa-solid fa-mortar-pestle text-2xl"></i>
+          <div
+            class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-rose-500 flex items-center justify-center text-white text-xs font-black border-2 border-white shadow">
             +
           </div>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-bold tracking-tight text-slate-800">
-              DataWatchers
-            </h1>
-            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200">
-              Ecza Deposu
-            </span>
-          </div>
-          <p class="text-xs text-slate-500 flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
-            İlaç Stok & Lojistik Portalı
-          </p>
+        <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight">EczaDepo <span class="text-teal-600">Pro</span></h1>
+        <p class="text-xs text-slate-500 mt-1">Ecza Deposu İlaç & Medikal Stok Yönetim Sistemi — İTS / GDP Güvenli Giriş</p>
+      </div>
+
+      <!-- Kart -->
+      <div class="soft-card rounded-3xl p-6 sm:p-7 bg-white">
+        <!-- Sekmeler -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 mb-6">
+          <button type="button" id="auth-tab-giris" onclick="authSekmeDegistir('giris')"
+            class="py-2 rounded-lg text-sm font-bold bg-white text-teal-700 shadow-xs transition">
+            Giriş Yap
+          </button>
+          <button type="button" id="auth-tab-kayit" onclick="authSekmeDegistir('kayit')"
+            class="py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-800 transition">
+            Üye Ol
+          </button>
         </div>
+
+        <!-- Hata / Bilgi Kutusu -->
+        <div id="auth-mesaj" class="hidden mb-4 rounded-xl px-3.5 py-2.5 text-xs font-semibold border"></div>
+
+        <!-- GİRİŞ FORMU -->
+        <form id="form-giris" onsubmit="girisYap(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">TC Kimlik No</label>
+            <div class="relative">
+              <i class="fa-solid fa-id-card absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+              <input type="text" id="giris-tc" inputmode="numeric" maxlength="11" pattern="[1-9][0-9]{10}" required
+                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
+                placeholder="11 haneli TC Kimlik Numaranız"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Şifre</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+              <input type="password" id="giris-sifre" required placeholder="Şifrenizi giriniz"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition">
+              <button type="button" onclick="sifreGosterGizle('giris-sifre', this)"
+                class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-regular fa-eye text-sm"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i> Giriş Yap
+          </button>
+
+          <p class="text-center text-xs text-slate-500 pt-1">
+            Hesabınız yok mu?
+            <button type="button" onclick="authSekmeDegistir('kayit')"
+              class="text-teal-700 font-bold hover:underline">Hemen Üye Ol</button>
+          </p>
+        </form>
+
+        <!-- ÜYE OL FORMU -->
+        <form id="form-kayit" onsubmit="uyeOl(event)" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Kullanıcı Adı (Ad Soyad)</label>
+            <div class="relative">
+              <i class="fa-solid fa-user absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+              <input type="text" id="kayit-ad" minlength="2" required placeholder="Örn: Zeki Karadağ"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">TC Kimlik No</label>
+            <div class="relative">
+              <i class="fa-solid fa-id-card absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+              <input type="text" id="kayit-tc" inputmode="numeric" maxlength="11" pattern="[1-9][0-9]{10}" required
+                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
+                placeholder="11 haneli TC Kimlik No"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Şifre</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+              <input type="password" id="kayit-sifre" minlength="4" required placeholder="En az 4 karakter"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition">
+              <button type="button" onclick="sifreGosterGizle('kayit-sifre', this)"
+                class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-regular fa-eye text-sm"></i>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Şifre Tekrar</label>
+            <div class="relative">
+              <i class="fa-solid fa-shield-halved absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+              <input type="password" id="kayit-sifre-tekrar" minlength="4" required
+                placeholder="Şifrenizi tekrar giriniz"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition">
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user-plus"></i> Üye Ol ve Giriş Yap
+          </button>
+
+          <p class="text-center text-xs text-slate-500 pt-1">
+            Zaten üye misiniz?
+            <button type="button" onclick="authSekmeDegistir('giris')"
+              class="text-teal-700 font-bold hover:underline">Giriş Yap</button>
+          </p>
+        </form>
       </div>
 
-      <!-- Bilgi Rozetleri (Yumuşak Pastel) -->
-      <div class="flex items-center space-x-2 sm:space-x-3 text-xs">
-        <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200/80 font-medium">
-          <i class="fa-solid fa-snowflake text-sky-500"></i> Soğuk Zincir İzleme
-        </span>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/80 font-mono font-medium">
-          <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
-          Hash Table O(1)
-        </span>
-        <button onclick="verileriYenile()" title="Verileri Senkronize Et" class="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 transition border border-slate-200">
-          <i class="fa-solid fa-rotate"></i>
-        </button>
-      </div>
+      <p class="text-center text-[11px] text-slate-400 mt-4">
+        <i class="fa-solid fa-shield-check text-teal-500 mr-1"></i>
+        Üye kayıtları şifrelenmiş olarak <span class="font-mono">data/kullanicilar.csv</span> dosyasında saklanır.
+      </p>
     </div>
-
-    <!-- Menü Sekmeleri -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 sm:space-x-2 overflow-x-auto custom-scrollbar border-t border-slate-100 py-2">
-      <button onclick="sekmeDegistir('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-teal-800 bg-teal-50 border border-teal-200/80 shadow-xs">
-        <i class="fa-solid fa-heart-pulse text-teal-600"></i> Genel Panel
-      </button>
-      <button onclick="sekmeDegistir('urunler')" id="tab-urunler" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80">
-        <i class="fa-solid fa-pills text-slate-400"></i> İlaç & Medikal Ürünler
-      </button>
-      <button onclick="sekmeDegistir('stok')" id="tab-stok" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80">
-        <i class="fa-solid fa-truck-medical text-slate-400"></i> Mal Kabul & Sevk
-      </button>
-      <button onclick="sekmeDegistir('depolar')" id="tab-depolar" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80">
-        <i class="fa-solid fa-house-medical-flag text-slate-400"></i> Ecza Depo Tesisleri
-      </button>
-      <button onclick="sekmeDegistir('hareketler')" id="tab-hareketler" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80">
-        <i class="fa-solid fa-file-waveform text-slate-400"></i> İlaç Hareket Defteri
-      </button>
-    </div>
-  </header>
+  </div>
 
   <!-- ========================================================================= -->
-  <!-- ANA İÇERİK ALANI -->
+  <!-- ANA UYGULAMA KABUĞU (GİRİŞ YAPILDIKTAN SONRA AÇILIR) -->
   <!-- ========================================================================= -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <div id="app-shell" class="hidden flex-1 flex flex-col">
 
-    <!-- ======================================================================= -->
-    <!-- 1. GÖSTERGE PANELİ (DASHBOARD) -->
-    <!-- ======================================================================= -->
-    <section id="view-dashboard" class="space-y-6">
-      
-      <!-- Yumuşak Durum Banner'ı -->
-      <div class="soft-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-l-4 border-l-teal-500 bg-gradient-to-r from-teal-50/40 via-white to-white">
-        <div class="flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-xl bg-teal-100/70 text-teal-700 flex items-center justify-center text-xl">
-            <i class="fa-solid fa-notes-medical"></i>
+    <!-- ========================================================================= -->
+    <!-- ÜST NAVİGASYON (YUMUŞAK PASTEL ECZANE TEMASI) -->
+    <!-- ========================================================================= -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between">
+
+        <!-- Marka / Logo -->
+        <div class="flex items-center space-x-3.5">
+          <div
+            class="relative w-11 h-11 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center text-white shadow-md shadow-teal-500/20">
+            <i class="fa-solid fa-mortar-pestle text-lg"></i>
+            <!-- Yumuşak Eczane Rozeti -->
+            <div
+              class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-rose-500 flex items-center justify-center text-white text-[10px] font-black border-2 border-white shadow">
+              +
+            </div>
           </div>
           <div>
-            <h2 class="text-sm sm:text-base font-bold text-slate-800">Ecza Depo Envanter Durumu</h2>
-            <p class="text-xs text-slate-500">Tüm bölge depoları, soğuk hava odaları ve ilaç stokları anlık senkronizedir.</p>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg font-extrabold tracking-tight text-slate-800">
+                EczaDepo <span class="text-teal-600">Pro</span>
+              </h1>
+              <span
+                class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200 uppercase tracking-wide">
+                Ecza Deposu WMS
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+              İlaç Stok, Miad (FEFO) & Soğuk Zincir Yönetim Sistemi
+            </p>
           </div>
         </div>
-        <div class="flex items-center gap-2 text-xs">
-          <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium flex items-center gap-1.5">
-            <i class="fa-solid fa-circle-check text-emerald-500"></i> İTS Sistemi Uyumlu
+
+        <!-- Bilgi Rozetleri (Yumuşak Pastel) -->
+        <div class="flex items-center space-x-2 sm:space-x-3 text-xs">
+          <span
+            class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200/80 font-medium">
+            <i class="fa-solid fa-snowflake text-sky-500"></i> Soğuk Zincir İzleme
           </span>
-          <span class="px-3 py-1.5 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 font-medium">
-            Kalıcı CSV Depolama
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/80 font-mono font-medium">
+            <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
+            Hash Table O(1)
           </span>
+          <button onclick="verileriYenile()" title="Verileri Senkronize Et"
+            class="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 transition border border-slate-200">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+          <div
+            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 text-slate-700 border border-slate-200 font-semibold">
+            <i class="fa-solid fa-circle-user text-teal-600"></i>
+            <span id="aktif-kullanici-adi">Kullanıcı</span>
+          </div>
+          <button onclick="cikisYap()" title="Oturumu Kapat"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span class="hidden sm:inline">Çıkış</span>
+          </button>
         </div>
       </div>
 
-      <!-- KPI Kartları (Yumuşak Pastel Kartlar) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        <!-- Kart 1: Kayıtlı İlaç Çeşidi -->
-        <div class="soft-card rounded-2xl p-5 relative overflow-hidden bg-white">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">İlaç Çeşidi</span>
-            <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
-              <i class="fa-solid fa-capsules"></i>
+      <!-- Menü Sekmeleri -->
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 sm:space-x-2 overflow-x-auto custom-scrollbar border-t border-slate-100 py-2">
+        <button onclick="sekmeDegistir('dashboard')" id="tab-dashboard"
+          class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-teal-800 bg-teal-50 border border-teal-200/80 shadow-xs">
+          <i class="fa-solid fa-heart-pulse text-teal-600"></i> Genel Panel
+        </button>
+        <button onclick="sekmeDegistir('urunler')" id="tab-urunler"
+          class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80">
+          <i class="fa-solid fa-pills text-slate-400"></i> İlaç & Medikal Ürünler
+        </button>
+        <button onclick="sekmeDegistir('stok')" id="tab-stok"
+          class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80">
+          <i class="fa-solid fa-truck-medical text-slate-400"></i> Mal Kabul & Sevk
+        </button>
+        <button onclick="sekmeDegistir('depolar')" id="tab-depolar"
+          class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80">
+          <i class="fa-solid fa-house-medical-flag text-slate-400"></i> Ecza Depo Tesisleri
+        </button>
+        <button onclick="sekmeDegistir('hareketler')" id="tab-hareketler"
+          class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80">
+          <i class="fa-solid fa-file-waveform text-slate-400"></i> İlaç Hareket Defteri
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- ANA İÇERİK ALANI -->
+    <!-- ========================================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ======================================================================= -->
+      <!-- 1. GÖSTERGE PANELİ (DASHBOARD) -->
+      <!-- ======================================================================= -->
+      <section id="view-dashboard" class="space-y-6">
+
+        <!-- Yumuşak Durum Banner'ı -->
+        <div
+          class="soft-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-l-4 border-l-teal-500 bg-gradient-to-r from-teal-50/40 via-white to-white">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-teal-100/70 text-teal-700 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-notes-medical"></i>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-800">Ecza Depo Envanter Durumu</h2>
+              <p class="text-xs text-slate-500">Tüm bölge depoları, soğuk hava odaları ve ilaç stokları anlık
+                senkronizedir.</p>
             </div>
           </div>
-          <div class="mt-3">
-            <span id="kpi-urun-cesidi" class="text-3xl font-extrabold text-slate-800 tracking-tight">0</span>
-            <span class="text-xs text-slate-500 ml-1">kalem</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
-            <i class="fa-solid fa-bolt text-teal-600"></i> Hash Table O(1) indeksli
-          </p>
-        </div>
-
-        <!-- Kart 2: Toplam Kutu / Flakon Stoku -->
-        <div class="soft-card rounded-2xl p-5 relative overflow-hidden bg-white">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Toplam Kutu Stok</span>
-            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-              <i class="fa-solid fa-box-tissue"></i>
-            </div>
-          </div>
-          <div class="mt-3">
-            <span id="kpi-toplam-stok" class="text-3xl font-extrabold text-slate-800 tracking-tight">0</span>
-            <span class="text-xs text-slate-500 ml-1">kutu</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
-            <i class="fa-solid fa-cubes-stacked text-sky-600"></i> Tüm tesisler toplamı
-          </p>
-        </div>
-
-        <!-- Kart 3: Toplam Envanter Finansal Değeri -->
-        <div class="soft-card rounded-2xl p-5 relative overflow-hidden bg-white">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Envanter Tutarı</span>
-            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <i class="fa-solid fa-receipt"></i>
-            </div>
-          </div>
-          <div class="mt-3">
-            <span id="kpi-toplam-deger" class="text-3xl font-extrabold text-slate-800 tracking-tight">0.00</span>
-            <span class="text-xs text-slate-500 ml-1">₺</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
-            <i class="fa-solid fa-coins text-emerald-600"></i> Güncel depo ilaç değeri
-          </p>
-        </div>
-
-        <!-- Kart 4: Kritik İlaç Uyarısı (Yumuşak Pastel Kırmızı) -->
-        <div class="soft-card rounded-2xl p-5 relative overflow-hidden bg-rose-50/50 border-rose-200">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-rose-700 uppercase tracking-wider flex items-center gap-1">
-              <i class="fa-solid fa-triangle-exclamation"></i> Kritik Seviye
+          <div class="flex items-center gap-2 text-xs">
+            <span
+              class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check text-emerald-500"></i> İTS Sistemi Uyumlu
             </span>
-            <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
-              <i class="fa-solid fa-bell"></i>
+            <span class="px-3 py-1.5 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 font-medium">
+              Kalıcı CSV Depolama
+            </span>
+          </div>
+        </div>
+
+        <!-- KPI Kartları (Yumuşak Pastel Kartlar) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+          <!-- Kart 1: Kayıtlı İlaç Çeşidi -->
+          <div class="soft-card rounded-2xl p-5 relative overflow-hidden bg-white">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">İlaç Çeşidi</span>
+              <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                <i class="fa-solid fa-capsules"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <span id="kpi-urun-cesidi" class="text-3xl font-extrabold text-slate-800 tracking-tight">0</span>
+              <span class="text-xs text-slate-500 ml-1">kalem</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
+              <i class="fa-solid fa-bolt text-teal-600"></i> Hash Table O(1) indeksli
+            </p>
+          </div>
+
+          <!-- Kart 2: Toplam Kutu / Flakon Stoku -->
+          <div class="soft-card rounded-2xl p-5 relative overflow-hidden bg-white">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Toplam Kutu Stok</span>
+              <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                <i class="fa-solid fa-box-tissue"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <span id="kpi-toplam-stok" class="text-3xl font-extrabold text-slate-800 tracking-tight">0</span>
+              <span class="text-xs text-slate-500 ml-1">kutu</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
+              <i class="fa-solid fa-cubes-stacked text-sky-600"></i> Tüm tesisler toplamı
+            </p>
+          </div>
+
+          <!-- Kart 3: Toplam Envanter Finansal Değeri -->
+          <div class="soft-card rounded-2xl p-5 relative overflow-hidden bg-white">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Envanter Tutarı</span>
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i class="fa-solid fa-receipt"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <span id="kpi-toplam-deger" class="text-3xl font-extrabold text-slate-800 tracking-tight">0.00</span>
+              <span class="text-xs text-slate-500 ml-1">₺</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
+              <i class="fa-solid fa-coins text-emerald-600"></i> Güncel depo ilaç değeri
+            </p>
+          </div>
+
+          <!-- Kart 4: Kritik İlaç Uyarısı (Yumuşak Pastel Kırmızı) -->
+          <div class="soft-card rounded-2xl p-5 relative overflow-hidden bg-rose-50/50 border-rose-200">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-rose-700 uppercase tracking-wider flex items-center gap-1">
+                <i class="fa-solid fa-triangle-exclamation"></i> Kritik Seviye
+              </span>
+              <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                <i class="fa-solid fa-bell"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <span id="kpi-kritik-sayisi" class="text-3xl font-extrabold text-rose-600 tracking-tight">0</span>
+              <span class="text-xs text-rose-600/80 ml-1">ilaç azaldı</span>
+            </div>
+            <p class="text-xs text-rose-600 mt-2 flex items-center gap-1.5 font-medium">
+              <i class="fa-solid fa-truck-fast"></i> Acil ikmal siparişi önerilir
+            </p>
+          </div>
+        </div>
+
+        <!-- Orta Alan: Kritik İlaçlar ve Depo Kapasite Tabloları -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- Kritik İlaç Tablosu -->
+          <div class="soft-card rounded-2xl p-6 bg-white">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                Kritik Stoktaki İlaçlar
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-50 text-rose-600 border border-rose-200">Min-Heap</span>
+              </h2>
+              <button onclick="sekmeDegistir('urunler')"
+                class="text-xs text-teal-600 hover:text-teal-700 font-semibold">Tüm İlaçlar →</button>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar">
+              <table class="w-full text-left text-sm">
+                <thead class="text-xs uppercase text-slate-400 border-b border-slate-100">
+                  <tr>
+                    <th class="py-2.5">İlaç Adı</th>
+                    <th class="py-2.5">Kategori</th>
+                    <th class="py-2.5 text-center">Stok / Eşik</th>
+                    <th class="py-2.5 text-right">Hızlı İkmal</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-kritik-tablosu" class="divide-y divide-slate-100">
+                  <!-- JS ile dolar -->
+                </tbody>
+              </table>
             </div>
           </div>
-          <div class="mt-3">
-            <span id="kpi-kritik-sayisi" class="text-3xl font-extrabold text-rose-600 tracking-tight">0</span>
-            <span class="text-xs text-rose-600/80 ml-1">ilaç azaldı</span>
-          </div>
-          <p class="text-xs text-rose-600 mt-2 flex items-center gap-1.5 font-medium">
-            <i class="fa-solid fa-truck-fast"></i> Acil ikmal siparişi önerilir
-          </p>
-        </div>
-      </div>
 
-      <!-- Orta Alan: Kritik İlaçlar ve Depo Kapasite Tabloları -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        <!-- Kritik İlaç Tablosu -->
-        <div class="soft-card rounded-2xl p-6 bg-white">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-              Kritik Stoktaki İlaçlar
-            </h2>
-            <button onclick="sekmeDegistir('urunler')" class="text-xs text-teal-600 hover:text-teal-700 font-semibold">Tüm İlaçlar →</button>
+          <!-- Depo Dağılımı & Soğuk Zincir -->
+          <div class="soft-card rounded-2xl p-6 bg-white">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-temperature-half text-teal-600"></i> Depo Doluluk & Soğuk Zincir İzleme
+              </h2>
+              <button onclick="sekmeDegistir('depolar')"
+                class="text-xs text-teal-600 hover:text-teal-700 font-semibold">Tesisleri Gör →</button>
+            </div>
+            <div id="dashboard-depolar-listesi" class="space-y-3.5">
+              <!-- JS ile dolar -->
+            </div>
           </div>
+        </div>
+
+        <!-- Alt Alan: Miad (FEFO) Uyarıları & Parti Geri Çağırma (Recall) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="soft-card rounded-2xl p-6 bg-white">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-calendar-xmark text-amber-600"></i> Miadı Yaklaşan / Dolmuş İlaçlar
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-50 text-amber-700 border border-amber-200">FEFO • ≤90 Gün</span>
+              </h2>
+              <span id="kpi-miad-badge" class="text-xs font-bold text-amber-700">0 ilaç</span>
+            </div>
+            <div id="dashboard-miad-listesi" class="space-y-2 text-xs text-slate-500">
+              <p class="text-center py-4 text-slate-400">Miadı yaklaşan ilaç bulunmuyor.</p>
+            </div>
+          </div>
+
+          <div class="soft-card rounded-2xl p-6 bg-white">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-ban text-rose-600"></i> Parti Bazlı Karantina & Geri Çağırma (Recall)
+              </h2>
+              <span id="kpi-karantina-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">0 karantina</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">TİTCK veya üretici geri çağırma duyurusunda ilgili Parti/Lot numarasını girerek tüm sevkiyatı anında bloklayın.</p>
+            <div class="flex gap-2 mb-3">
+              <input type="text" id="recall-parti-input" placeholder="Parti / Lot No (örn: LOT-2026A)" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-mono focus:outline-none focus:border-rose-500">
+              <button type="button" onclick="partiKarantinaUygula(true)" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">Blokla</button>
+              <button type="button" onclick="partiKarantinaUygula(false)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Kaldır</button>
+            </div>
+            <div id="dashboard-karantina-listesi" class="space-y-1.5 text-xs text-slate-500"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================= -->
+      <!-- 2. İLAÇ & MEDİKAL ÜRÜN YÖNETİMİ -->
+      <!-- ======================================================================= -->
+      <section id="view-urunler" class="hidden space-y-4">
+
+        <!-- Arama ve Ekleme Çubuğu -->
+        <div class="soft-card rounded-2xl p-4 bg-white flex flex-col gap-3">
+          <div class="flex flex-col lg:flex-row items-center justify-between gap-3">
+            <div class="flex flex-1 flex-wrap items-center gap-2.5 w-full">
+              <div class="relative flex-1 min-w-[220px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                <input type="text" id="arama-kutusu" oninput="urunleriFiltrele()" placeholder="İlaç adı, etken madde, barkod, parti veya ID ara..."
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition">
+              </div>
+
+              <select id="kategori-filtre" onchange="urunleriFiltrele()"
+                class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:border-teal-500">
+                <option value="">Tüm İlaç Türleri</option>
+              </select>
+
+              <select id="depo-filtre" onchange="urunleriFiltrele()"
+                class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:border-teal-500">
+                <option value="">Tüm Depolar</option>
+              </select>
+
+              <select id="recete-filtre" onchange="urunleriFiltrele()"
+                class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:border-teal-500">
+                <option value="">Tüm Reçete / Özellikler</option>
+                <option value="NORMAL">Normal Reçete</option>
+                <option value="KIRMIZI">Kırmızı Reçete</option>
+                <option value="YESIL">Yeşil Reçete</option>
+                <option value="MOR">Mor Reçete</option>
+                <option value="TURUNCU">Turuncu Reçete</option>
+                <option value="SOGUK">❄ Soğuk Zincir (2-8°C)</option>
+                <option value="KARANTINA">🔒 Karantinada</option>
+              </select>
+
+              <select id="siralama-secici" onchange="siralamaDegisti()"
+                class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:border-teal-500">
+                <option value="">Sıralama: HashTable</option>
+                <option value="fefo">FEFO — En Yakın Miad (SKT)</option>
+                <option value="ad_artan">Ada Göre A-Z (BST)</option>
+                <option value="fiyat_artan">Fiyat Artan (Merge Sort)</option>
+                <option value="fiyat_azalan">Fiyat Azalan (Merge Sort)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2 w-full lg:w-auto justify-end">
+              <button type="button" onclick="urunlerCsvIndir()" title="Excel / CSV İndir"
+                class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-file-csv text-teal-600"></i> CSV İndir
+              </button>
+              <button type="button" onclick="window.print()" title="Listeyi Yazdır"
+                class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-print text-slate-500"></i> Yazdır
+              </button>
+              <button onclick="urunModalAc()"
+                class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                <i class="fa-solid fa-plus-circle"></i> Yeni İlaç Ekle
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AVL Fiyat Aralığı Sorgusu -->
+        <div class="soft-card rounded-2xl px-4 py-3 bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-700 flex items-center gap-1.5">
+              <i class="fa-solid fa-diagram-project text-teal-600"></i> Fiyat Aralığı Sorgusu
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-teal-50 text-teal-700 border border-teal-200">AVL Ağacı</span>
+            </span>
+            <input type="number" step="0.01" id="avl-min" placeholder="Min ₺" class="w-24 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-teal-500">
+            <span class="text-slate-400">—</span>
+            <input type="number" step="0.01" id="avl-max" placeholder="Max ₺" class="w-24 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-teal-500">
+            <button type="button" onclick="avlFiyatAra()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold transition">
+              AVL ile Ara
+            </button>
+            <button type="button" id="btn-avl-temizle" onclick="avlTemizle()" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold transition">
+              Filtreyi Temizle
+            </button>
+          </div>
+          <span id="avl-sonuc-bilgi" class="text-slate-400 font-mono"></span>
+        </div>
+
+        <!-- Tablo (Yumuşak Beyaz & Gri) -->
+        <div class="soft-card rounded-2xl overflow-hidden bg-white">
           <div class="overflow-x-auto custom-scrollbar">
             <table class="w-full text-left text-sm">
-              <thead class="text-xs uppercase text-slate-400 border-b border-slate-100">
+              <thead
+                class="bg-slate-50/80 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
                 <tr>
-                  <th class="py-2.5">İlaç Adı</th>
-                  <th class="py-2.5">Kategori</th>
-                  <th class="py-2.5 text-center">Stok / Eşik</th>
-                  <th class="py-2.5 text-right">Hızlı İkmal</th>
+                  <th class="py-3 px-4">ID / Barkod</th>
+                  <th class="py-3 px-4">İlaç, Etken Madde & Parti</th>
+                  <th class="py-3 px-4">Reçete & Tür</th>
+                  <th class="py-3 px-4 text-right">Fiyat (₺)</th>
+                  <th class="py-3 px-4 text-center">Stok / Eşik</th>
+                  <th class="py-3 px-4 text-center">Miad (SKT)</th>
+                  <th class="py-3 px-4">Depo & Raf</th>
+                  <th class="py-3 px-4">Durum</th>
+                  <th class="py-3 px-4 text-right">İşlemler</th>
                 </tr>
               </thead>
-              <tbody id="dashboard-kritik-tablosu" class="divide-y divide-slate-100">
+              <tbody id="urunler-tablosu-govde" class="divide-y divide-slate-100">
+                <!-- JS ile render edilecek -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================= -->
+      <!-- 3. MAL KABUL & SEVK (STOK İŞLEMLERİ + STACK UNDO + QUEUE FIFO + GRAF BFS) -->
+      <!-- ======================================================================= -->
+      <section id="view-stok" class="hidden space-y-6 max-w-5xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+          <!-- Sol: Stok Giriş / Çıkış / Transfer Formu -->
+          <div class="lg:col-span-3 soft-card rounded-2xl p-6 sm:p-7 bg-white">
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2 mb-1.5">
+              <i class="fa-solid fa-truck-ramp-box text-teal-600"></i> İlaç Mal Kabul ve Sevk İşlemi
+            </h2>
+            <p class="text-xs text-slate-500 mb-5">
+              İşlemi doğrudan uygulayabilir veya FIFO sipariş kuyruğuna ekleyip sırayla işleyebilirsiniz.
+            </p>
+
+            <form id="stok-form" onsubmit="stokHareketiUygula(event)" class="space-y-4">
+              <!-- İşlem Türü -->
+              <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2">İşlem Hareketi</label>
+                <div class="grid grid-cols-3 gap-3">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="stokTur" value="GIRIS" checked onchange="stokTurDegisti()"
+                      class="peer sr-only">
+                    <div
+                      class="p-3 text-center rounded-xl border border-slate-200 bg-slate-50 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 text-sm font-semibold transition">
+                      <i class="fa-solid fa-arrow-down-long mr-1 text-emerald-600"></i> Mal Kabul
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="stokTur" value="CIKIS" onchange="stokTurDegisti()" class="peer sr-only">
+                    <div
+                      class="p-3 text-center rounded-xl border border-slate-200 bg-slate-50 peer-checked:border-rose-500 peer-checked:bg-rose-50 peer-checked:text-rose-700 text-sm font-semibold transition">
+                      <i class="fa-solid fa-arrow-up-long mr-1 text-rose-600"></i> Sevk (Çıkış)
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="stokTur" value="TRANSFER" onchange="stokTurDegisti()" class="peer sr-only">
+                    <div
+                      class="p-3 text-center rounded-xl border border-slate-200 bg-slate-50 peer-checked:border-teal-500 peer-checked:bg-teal-50 peer-checked:text-teal-700 text-sm font-semibold transition">
+                      <i class="fa-solid fa-right-left mr-1 text-teal-600"></i> Transfer
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- İlaç Seçimi -->
+              <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">İşlem Yapılacak Ürün ve Kaynak
+                  Depo</label>
+                <select id="stok-urun-select" required onchange="stokKaynakDegisti()"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+                  <!-- JS ile dolar -->
+                </select>
+                <div id="stok-kaynak-bilgi"
+                  class="mt-2 flex items-center justify-between text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2">
+                  <span>Kaynak depo bilgisi yükleniyor...</span>
+                </div>
+              </div>
+
+              <!-- Miktar -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-bold text-slate-600 uppercase">Miktar (Kutu / Adet)</label>
+                  <button type="button" id="btn-tumunu-sec" onclick="tumStoguSec()"
+                    class="hidden text-xs font-semibold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-0.5 rounded-lg transition">
+                    Tümünü Aktar
+                  </button>
+                </div>
+                <input type="number" id="stok-miktar" min="1" required placeholder="Örn: 50"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+              </div>
+
+              <!-- Hedef Eczane (Sadece Eczane Sevk / Çıkış için) -->
+              <div id="stok-hedef-eczane-alani" class="hidden">
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Sevk Edilen Eczane / Belge No (İsteğe Bağlı)</label>
+                <input type="text" id="stok-hedef-eczane" placeholder="Örn: Hayat Eczanesi — İrsaliye #412"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+              </div>
+
+              <!-- Hedef Depo (Transfer) + Graf BFS Rota -->
+              <div id="stok-hedef-depo-alani" class="hidden space-y-2">
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Hedef Şube Deposu</label>
+                <select id="stok-hedef-depo-select" onchange="depoRotasiGoster()"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+                  <!-- JS ile dolar -->
+                </select>
+                <div id="graf-rota-bilgi" class="text-xs text-sky-800 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                  <span><i class="fa-solid fa-route text-sky-600 mr-1.5"></i>Rota hesaplanıyor...</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white text-sky-700 border border-sky-200">Graf BFS</span>
+                </div>
+              </div>
+
+              <div class="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="submit"
+                  class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm transition">
+                  <i class="fa-solid fa-check mr-1"></i> Hemen Uygula
+                </button>
+                <button type="button" onclick="kuyrugaEkle()"
+                  class="w-full py-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-sm transition">
+                  <i class="fa-solid fa-layer-group mr-1"></i> Kuyruğa Ekle (Queue)
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Sağ: Stack (Geri Al) & Queue (Sipariş Kuyruğu) -->
+          <div class="lg:col-span-2 space-y-5">
+
+            <!-- Stack (LIFO - Geri Al) -->
+            <div class="soft-card rounded-2xl p-5 bg-white">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-rotate-left text-amber-600"></i> Son İşlemi Geri Al
+                </h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                  Stack (LIFO)
+                </span>
+              </div>
+              <div id="stack-bilgi" class="text-xs text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl p-3 mb-3">
+                Yığında geri alınacak işlem yok.
+              </div>
+              <button type="button" id="btn-stack-undo" onclick="sonIslemiGeriAl()" disabled
+                class="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed text-amber-800 border border-amber-200 text-xs font-bold transition">
+                <i class="fa-solid fa-undo mr-1"></i> Son İşlemi Geri Al (Pop)
+              </button>
+            </div>
+
+            <!-- Queue (FIFO - Sipariş Kuyruğu) -->
+            <div class="soft-card rounded-2xl p-5 bg-white">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-list-ol text-sky-600"></i> Bekleyen Siparişler
+                </h3>
+                <span id="kuyruk-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                  Queue: 0
+                </span>
+              </div>
+              <div id="kuyruk-listesi" class="space-y-2 max-h-52 overflow-y-auto custom-scrollbar mb-3 text-xs text-slate-500">
+                <p class="text-center py-4 text-slate-400">Kuyrukta bekleyen talep yok.</p>
+              </div>
+              <button type="button" id="btn-queue-isle" onclick="siradakiSiparisiIsle()" disabled
+                class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition">
+                <i class="fa-solid fa-play mr-1"></i> Sıradaki Siparişi İşle (Dequeue)
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================= -->
+      <!-- 4. ECZA DEPO TESİSLERİ -->
+      <!-- ======================================================================= -->
+      <section id="view-depolar" class="hidden space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-hospital text-teal-600"></i> Ecza Depo ve Lojistik Tesisleri
+            </h2>
+            <p class="text-xs text-slate-500">Bölge ana depoları, soğuk hava odaları ve şube tesisleri</p>
+          </div>
+          <button onclick="depoModalAc()"
+            class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-plus"></i> Yeni Depo Tesis Tanımla
+          </button>
+        </div>
+
+        <div id="depo-kartlari-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- JS ile dolacak -->
+        </div>
+      </section>
+
+      <!-- ======================================================================= -->
+      <!-- 5. İLAÇ HAREKET DEFTERİ (LOGLAR) -->
+      <!-- ======================================================================= -->
+      <section id="view-hareketler" class="hidden space-y-4">
+        <div class="soft-card rounded-2xl p-4 bg-white flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-clipboard-list text-teal-600"></i> Resmi İlaç Giriş & Çıkış Defteri
+            </h2>
+            <p class="text-xs text-slate-500">Tüm mal kabul, eczane sevk ve şubeler arası transfer hareketleri</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="hareketlerCsvIndir()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+              <i class="fa-solid fa-file-csv text-teal-600 mr-1"></i> CSV İndir
+            </button>
+            <span id="hareket-sayisi-badge"
+              class="px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              0 işlem
+            </span>
+          </div>
+        </div>
+
+        <div class="soft-card rounded-2xl overflow-hidden bg-white">
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full text-left text-sm">
+              <thead
+                class="bg-slate-50 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-4">İşlem Tarihi</th>
+                  <th class="py-3 px-4">Hareket Türü</th>
+                  <th class="py-3 px-4">İlaç Adı</th>
+                  <th class="py-3 px-4 text-center">Kutu Miktarı</th>
+                  <th class="py-3 px-4">Kaynak Tesis</th>
+                  <th class="py-3 px-4">Hedef Tesis / Eczane</th>
+                  <th class="py-3 px-4">İşlemi Yapan</th>
+                </tr>
+              </thead>
+              <tbody id="hareketler-tablosu-govde" class="divide-y divide-slate-100">
                 <!-- JS ile dolar -->
               </tbody>
             </table>
           </div>
         </div>
+      </section>
 
-        <!-- Depo Dağılımı -->
-        <div class="soft-card rounded-2xl p-6 bg-white">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-boxes-packing text-teal-600"></i> Şube ve Depo Doluluk Oranları
-            </h2>
-            <button onclick="sekmeDegistir('depolar')" class="text-xs text-teal-600 hover:text-teal-700 font-semibold">Tesisleri Gör →</button>
-          </div>
-          <div id="dashboard-depolar-listesi" class="space-y-3.5">
-            <!-- JS ile dolar -->
-          </div>
-        </div>
-      </div>
-    </section>
+    </main>
 
-    <!-- ======================================================================= -->
-    <!-- 2. İLAÇ & MEDİKAL ÜRÜN YÖNETİMİ -->
-    <!-- ======================================================================= -->
-    <section id="view-urunler" class="hidden space-y-4">
-      
-      <!-- Arama ve Ekleme Çubuğu -->
-      <div class="soft-card rounded-2xl p-4 bg-white flex flex-col md:flex-row items-center justify-between gap-4">
-        <div class="flex flex-1 flex-col sm:flex-row items-center gap-3 w-full">
-          <div class="relative w-full sm:w-80">
-            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
-            <input type="text" id="arama-kutusu" oninput="urunleriFiltrele()" placeholder="İlaç adı veya ID ara..."
-                   class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition">
-          </div>
-
-          <select id="kategori-filtre" onchange="urunleriFiltrele()" class="w-full sm:w-44 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-teal-500">
-            <option value="">Tüm İlaç Türleri</option>
-          </select>
-
-          <select id="depo-filtre" onchange="urunleriFiltrele()" class="w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-teal-500">
-            <option value="">Tüm Depolar</option>
-          </select>
-        </div>
-
-        <button onclick="urunModalAc()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-          <i class="fa-solid fa-plus-circle"></i> Yeni İlaç Kaydı Ekle
-        </button>
-      </div>
-
-      <!-- Tablo (Yumuşak Beyaz & Gri) -->
-      <div class="soft-card rounded-2xl overflow-hidden bg-white">
-        <div class="overflow-x-auto custom-scrollbar">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50/80 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
-              <tr>
-                <th class="py-3 px-4">Karekod / ID</th>
-                <th class="py-3 px-4">İlaç & Ürün Adı</th>
-                <th class="py-3 px-4">Kategori / Tip</th>
-                <th class="py-3 px-4 text-right">Birim Fiyat (₺)</th>
-                <th class="py-3 px-4 text-center">Mevcut Kutu</th>
-                <th class="py-3 px-4 text-center">Kritik Eşik</th>
-                <th class="py-3 px-4">Depo Tesis</th>
-                <th class="py-3 px-4">Stok Durumu</th>
-                <th class="py-3 px-4 text-right">İşlemler</th>
-              </tr>
-            </thead>
-            <tbody id="urunler-tablosu-govde" class="divide-y divide-slate-100">
-              <!-- JS ile render edilecek -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================================================================= -->
-    <!-- 3. MAL KABUL & SEVK (STOK İŞLEMLERİ) -->
-    <!-- ======================================================================= -->
-    <section id="view-stok" class="hidden space-y-6 max-w-2xl mx-auto">
-      <div class="soft-card rounded-2xl p-6 sm:p-8 bg-white">
-        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2 mb-1.5">
-          <i class="fa-solid fa-truck-ramp-box text-teal-600"></i> İlaç Mal Kabul ve Sevk İşlemi
-        </h2>
-        <p class="text-xs text-slate-500 mb-6">
-          Eczane sevkiyatı yapabilir, üreticiden depoya ilaç girişi alabilir veya şubeler arası aktarım gerçekleştirebilirsiniz.
-        </p>
-
-        <form id="stok-form" onsubmit="stokHareketiUygula(event)" class="space-y-4">
-          <!-- İşlem Türü -->
-          <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-2">İşlem Hareketi</label>
-            <div class="grid grid-cols-3 gap-3">
-              <label class="cursor-pointer">
-                <input type="radio" name="stokTur" value="GIRIS" checked onchange="stokTurDegisti()" class="peer sr-only">
-                <div class="p-3 text-center rounded-xl border border-slate-200 bg-slate-50 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 text-sm font-semibold transition">
-                  <i class="fa-solid fa-arrow-down-long mr-1 text-emerald-600"></i> Mal Kabul (Giriş)
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="stokTur" value="CIKIS" onchange="stokTurDegisti()" class="peer sr-only">
-                <div class="p-3 text-center rounded-xl border border-slate-200 bg-slate-50 peer-checked:border-rose-500 peer-checked:bg-rose-50 peer-checked:text-rose-700 text-sm font-semibold transition">
-                  <i class="fa-solid fa-arrow-up-long mr-1 text-rose-600"></i> Eczane Sevk (Çıkış)
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="stokTur" value="TRANSFER" onchange="stokTurDegisti()" class="peer sr-only">
-                <div class="p-3 text-center rounded-xl border border-slate-200 bg-slate-50 peer-checked:border-teal-500 peer-checked:bg-teal-50 peer-checked:text-teal-700 text-sm font-semibold transition">
-                  <i class="fa-solid fa-right-left mr-1 text-teal-600"></i> Tesisler Arası
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <!-- İlaç Seçimi -->
-          <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">İşlem Yapılacak İlaç</label>
-            <select id="stok-urun-select" required onchange="stokKaynakDegisti()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
-              <!-- JS ile dolar -->
-            </select>
-          </div>
-
-          <!-- Miktar -->
-          <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Miktar (Kutu / Adet)</label>
-            <input type="number" id="stok-miktar" min="1" required placeholder="Örn: 50"
-                   class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
-          </div>
-
-          <!-- Hedef Depo (Transfer) -->
-          <div id="stok-hedef-depo-alani" class="hidden">
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Hedef Şube Deposu</label>
-            <select id="stok-hedef-depo-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
-              <!-- JS ile dolar -->
-            </select>
-          </div>
-
-          <div class="pt-3">
-            <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm transition">
-              İşlemi Onayla ve Kaydet
-            </button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- ======================================================================= -->
-    <!-- 4. ECZA DEPO TESİSLERİ -->
-    <!-- ======================================================================= -->
-    <section id="view-depolar" class="hidden space-y-6">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-hospital text-teal-600"></i> Ecza Depo ve Lojistik Tesisleri
-          </h2>
-          <p class="text-xs text-slate-500">Bölge ana depoları, soğuk hava odaları ve şube tesisleri</p>
-        </div>
-        <button onclick="depoModalAc()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition flex items-center gap-2 shadow-sm">
-          <i class="fa-solid fa-plus"></i> Yeni Depo Tesis Tanımla
-        </button>
-      </div>
-
-      <div id="depo-kartlari-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <!-- JS ile dolacak -->
-      </div>
-    </section>
-
-    <!-- ======================================================================= -->
-    <!-- 5. İLAÇ HAREKET DEFTERİ (LOGLAR) -->
-    <!-- ======================================================================= -->
-    <section id="view-hareketler" class="hidden space-y-4">
-      <div class="soft-card rounded-2xl p-4 bg-white flex items-center justify-between">
-        <div>
-          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-clipboard-list text-teal-600"></i> Resmi İlaç Giriş & Çıkış Defteri
-          </h2>
-          <p class="text-xs text-slate-500">Tüm mal kabul, eczane sevk ve şubeler arası transfer hareketleri</p>
-        </div>
-        <span id="hareket-sayisi-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-          0 işlem
-        </span>
-      </div>
-
-      <div class="soft-card rounded-2xl overflow-hidden bg-white">
-        <div class="overflow-x-auto custom-scrollbar">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
-              <tr>
-                <th class="py-3 px-4">İşlem Tarihi</th>
-                <th class="py-3 px-4">Hareket Türü</th>
-                <th class="py-3 px-4">İlaç Adı</th>
-                <th class="py-3 px-4 text-center">Kutu Miktarı</th>
-                <th class="py-3 px-4">Kaynak Tesis</th>
-                <th class="py-3 px-4">Hedef Tesis / Sevk</th>
-              </tr>
-            </thead>
-            <tbody id="hareketler-tablosu-govde" class="divide-y divide-slate-100">
-              <!-- JS ile dolar -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-  </main>
+  </div> <!-- #app-shell sonu -->
 
   <!-- ========================================================================= -->
   <!-- MODAL: YENİ İLAÇ / ÜRÜN EKLE -->
   <!-- ========================================================================= -->
-  <div id="urun-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 relative">
+  <div id="urun-modal"
+    class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-6 shadow-xl border border-slate-200 relative">
       <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-prescription-bottle-medical text-teal-600"></i>
           <h3 id="urun-modal-baslik" class="text-base font-bold text-slate-800">Yeni İlaç Kaydı</h3>
         </div>
-        <button onclick="urunModalKapat()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="urunModalKapat()" class="text-slate-400 hover:text-slate-700"><i
+            class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
       <form id="urun-form" onsubmit="urunKaydet(event)" class="space-y-3.5">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">İlaç Kodu / ID</label>
-            <input type="number" id="form-urun-id" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            <input type="number" id="form-urun-id" required
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">İlaç Kategorisi</label>
-            <input type="text" id="form-urun-kategori" required placeholder="Örn: Antibiyotik..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            <input type="text" id="form-urun-kategori" required placeholder="Örn: Antibiyotik..."
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">İlaç Ticari Adı</label>
-          <input type="text" id="form-urun-ad" required placeholder="Örn: Parol 500mg 20 Tablet" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+          <input type="text" id="form-urun-ad" required placeholder="Örn: Parol 500mg 20 Tablet"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Kutu Fiyatı (₺)</label>
-            <input type="number" step="0.01" id="form-urun-fiyat" required placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            <input type="number" step="0.01" id="form-urun-fiyat" required placeholder="0.00"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Bu Depodaki Kutu Adedi</label>
-            <input type="number" id="form-urun-adet" required placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            <input type="number" id="form-urun-adet" required placeholder="0"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Kritik Stok Eşiği</label>
-            <input type="number" id="form-urun-kritik" required placeholder="Örn: 20" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            <input type="number" id="form-urun-kritik" required placeholder="Örn: 20"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Depo Tesis</label>
-            <select id="form-urun-depo" onchange="urunDeposuDegisti()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            <select id="form-urun-depo" onchange="urunDeposuDegisti()"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
               <!-- JS ile dolar -->
             </select>
           </div>
         </div>
 
+        <div id="form-urun-dagilim-bilgi"
+          class="hidden text-xs text-teal-800 bg-teal-50/80 border border-teal-200 rounded-xl px-3 py-2"></div>
+
+        <!-- Ecza Deposu İlaç Detayları (İTS / Miad / Reçete / Soğuk Zincir) -->
+        <div class="pt-2 border-t border-slate-100 space-y-3">
+          <p class="text-[11px] font-bold text-teal-700 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-barcode"></i> Ecza & İTS Detay Bilgileri (İsteğe Bağlı)
+          </p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Barkod / GTIN</label>
+              <input type="text" id="form-urun-barkod" placeholder="8699546010012"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Parti / Lot No</label>
+              <input type="text" id="form-urun-parti" placeholder="LOT-2026A"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Son Kullanma Tarihi (Miad)</label>
+              <input type="date" id="form-urun-skt"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Etken Madde</label>
+              <input type="text" id="form-urun-etken" placeholder="Örn: Parasetamol"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Reçete Türü</label>
+              <select id="form-urun-recete"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+                <option value="NORMAL">Normal Reçete</option>
+                <option value="KIRMIZI">Kırmızı Reçete (Kontrollü)</option>
+                <option value="YESIL">Yeşil Reçete (Psikotrop)</option>
+                <option value="MOR">Mor Reçete (Kan Ürünü)</option>
+                <option value="TURUNCU">Turuncu Reçete (Hemofili)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Raf / Göz Adresi</label>
+              <input type="text" id="form-urun-raf" placeholder="Örn: A-02-R1 / SOGUK-01"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+            </div>
+          </div>
+          <div class="flex items-center gap-5 pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-sky-700 cursor-pointer">
+              <input type="checkbox" id="form-urun-soguk" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+              <i class="fa-solid fa-snowflake"></i> Soğuk Zincir (2–8 °C)
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-rose-700 cursor-pointer">
+              <input type="checkbox" id="form-urun-karantina" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+              <i class="fa-solid fa-ban"></i> Karantina / Sevk Blokajı
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Depo Saklama Tipi</label>
+            <select id="form-depo-tip" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+              <option value="ODA">Oda Sıcaklığı (15–25 °C)</option>
+              <option value="SOGUK">Soğuk Zincir (2–8 °C)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Güncel Sıcaklık (°C)</label>
+            <input type="number" step="0.1" id="form-depo-sicaklik" value="20.0" required
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+          </div>
+        </div>
+
         <div class="pt-3 flex justify-end gap-2 border-t border-slate-100 mt-4">
-          <button type="button" onclick="urunModalKapat()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Vazgeç</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold transition shadow-sm">İlacı Kaydet</button>
+          <button type="button" onclick="urunModalKapat()"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Vazgeç</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold transition shadow-sm">İlacı
+            Kaydet</button>
         </div>
       </form>
     </div>
@@ -536,43 +996,69 @@
   <!-- ========================================================================= -->
   <!-- MODAL: YENİ DEPO EKLE -->
   <!-- ========================================================================= -->
-  <div id="depo-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="depo-modal"
+    class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 relative">
       <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
         <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
           <i class="fa-solid fa-warehouse text-teal-600"></i> Yeni Depo Tesis Tanımla
         </h3>
-        <button onclick="depoModalKapat()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="depoModalKapat()" class="text-slate-400 hover:text-slate-700"><i
+            class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
-      <form onsubmit="depoKaydet(event)" class="space-y-3.5">
+      <form id="depo-form" onsubmit="depoKaydet(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Tesis ID</label>
-          <input type="number" id="form-depo-id" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+          <input type="number" id="form-depo-id" required
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Tesis / Depo Adı</label>
-          <input type="text" id="form-depo-ad" required placeholder="Örn: Marmara Soğuk Zincir Tesis" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+          <input type="text" id="form-depo-ad" required placeholder="Örn: Marmara Soğuk Zincir Tesis"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Kapasite (Kutu)</label>
-          <input type="number" id="form-depo-kapasite" required placeholder="Örn: 50000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+          <input type="number" id="form-depo-kapasite" required placeholder="Örn: 50000"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Konum / Şehir</label>
-          <input type="text" id="form-depo-konum" required placeholder="Örn: İstanbul - İkitelli" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+          <input type="text" id="form-depo-konum" required placeholder="Örn: İstanbul - İkitelli"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Depo Saklama Tipi</label>
+            <select id="form-depo-tip" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+              <option value="ODA">Oda Sıcaklığı (15–25 °C)</option>
+              <option value="SOGUK">Soğuk Zincir (2–8 °C)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Güncel Sıcaklık (°C)</label>
+            <input type="number" step="0.1" id="form-depo-sicaklik" value="20.0" required
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:bg-white">
+          </div>
         </div>
 
         <div class="pt-3 flex justify-end gap-2 border-t border-slate-100 mt-4">
-          <button type="button" onclick="depoModalKapat()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">İptal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold transition">Tesis Ekle</button>
+          <button type="button" onclick="depoModalKapat()"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">İptal</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold transition">Tesis
+            Ekle</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Toast Bildirimi (Yumuşak) -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl p-3.5 shadow-lg border text-sm font-semibold transition-all"></div>
+  <div id="toast"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl p-3.5 shadow-lg border text-sm font-semibold transition-all">
+  </div>
 
   <!-- ========================================================================= -->
   <!-- JAVASCRIPT MOTORU -->
@@ -582,9 +1068,11 @@
     let globalDepolar = [];
     let globalHareketler = [];
     let editingProductId = null;
+    let oturumAcik = false;
+    let avlFiltreAktif = false;
 
     window.addEventListener('DOMContentLoaded', () => {
-      verileriYenile();
+      oturumuKontrolEt();
       // Her 3 saniyede bir veya sekmeye odaklanıldığında verileri otomatik güncelle
       setInterval(() => verileriYenile(true), 3000);
       window.addEventListener('focus', () => verileriYenile(true));
@@ -593,65 +1081,257 @@
       });
     });
 
-    async function verileriYenile(sessiz = false) {
+    // =========================================================================
+    // KİMLİK DOĞRULAMA (GİRİŞ / ÜYE OL / ÇIKIŞ)
+    // =========================================================================
+
+    function authSekmeDegistir(sekme) {
+      const girisForm = document.getElementById('form-giris');
+      const kayitForm = document.getElementById('form-kayit');
+      const tabGiris = document.getElementById('auth-tab-giris');
+      const tabKayit = document.getElementById('auth-tab-kayit');
+      authMesajGizle();
+
+      if (sekme === 'giris') {
+        girisForm.classList.remove('hidden');
+        kayitForm.classList.add('hidden');
+        tabGiris.className = "py-2 rounded-lg text-sm font-bold bg-white text-teal-700 shadow-xs transition";
+        tabKayit.className = "py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-800 transition";
+      } else {
+        girisForm.classList.add('hidden');
+        kayitForm.classList.remove('hidden');
+        tabKayit.className = "py-2 rounded-lg text-sm font-bold bg-white text-emerald-700 shadow-xs transition";
+        tabGiris.className = "py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-800 transition";
+      }
+    }
+
+    function authMesajGoster(metin, tip = 'error') {
+      const box = document.getElementById('auth-mesaj');
+      box.textContent = metin;
+      box.className = `mb-4 rounded-xl px-3.5 py-2.5 text-xs font-semibold border ${tip === 'success'
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'bg-rose-50 border-rose-200 text-rose-700'
+        }`;
+      box.classList.remove('hidden');
+    }
+
+    function authMesajGizle() {
+      document.getElementById('auth-mesaj').classList.add('hidden');
+    }
+
+    function sifreGosterGizle(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const ikon = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        ikon.className = 'fa-regular fa-eye-slash text-sm';
+      } else {
+        input.type = 'password';
+        ikon.className = 'fa-regular fa-eye text-sm';
+      }
+    }
+
+    async function oturumuKontrolEt() {
       try {
-        await Promise.all([durumGetir(), urunleriGetir(), depolariGetir(), hareketleriGetir()]);
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.oturumAcik) {
+            paneliAc(data);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      oturumuKapat();
+    }
+
+    function paneliAc(kullanici) {
+      oturumAcik = true;
+      document.getElementById('aktif-kullanici-adi').textContent = kullanici.adSoyad || kullanici.tcKimlik;
+      document.getElementById('auth-ekrani').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      verileriYenile(true);
+    }
+
+    function oturumuKapat() {
+      oturumAcik = false;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-ekrani').classList.remove('hidden');
+    }
+
+    async function girisYap(e) {
+      e.preventDefault();
+      authMesajGizle();
+      const tcKimlik = document.getElementById('giris-tc').value.trim();
+      const sifre = document.getElementById('giris-sifre').value;
+
+      if (!/^[1-9][0-9]{10}$/.test(tcKimlik)) {
+        authMesajGoster('TC Kimlik No 11 haneli rakam olmalı ve 0 ile başlamamalıdır.');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/giris', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tcKimlik, sifre })
+        });
+        const data = await res.json();
+        if (res.ok && data.basarili) {
+          document.getElementById('form-giris').reset();
+          paneliAc(data.kullanici);
+          bildirimGoster(`Hoş geldiniz, ${data.kullanici.adSoyad}!`, 'success');
+        } else {
+          authMesajGoster(data.hata || 'Giriş başarısız.');
+        }
+      } catch (err) {
+        authMesajGoster('Sunucuya bağlanılamadı.');
+      }
+    }
+
+    async function uyeOl(e) {
+      e.preventDefault();
+      authMesajGizle();
+      const adSoyad = document.getElementById('kayit-ad').value.trim();
+      const tcKimlik = document.getElementById('kayit-tc').value.trim();
+      const sifre = document.getElementById('kayit-sifre').value;
+      const sifreTekrar = document.getElementById('kayit-sifre-tekrar').value;
+
+      if (!/^[1-9][0-9]{10}$/.test(tcKimlik)) {
+        authMesajGoster('TC Kimlik No 11 haneli rakam olmalı ve 0 ile başlamamalıdır.');
+        return;
+      }
+      if (sifre !== sifreTekrar) {
+        authMesajGoster('Girilen şifreler birbiriyle eşleşmiyor.');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/kayit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tcKimlik, adSoyad, sifre })
+        });
+        const data = await res.json();
+        if (res.ok && data.basarili) {
+          document.getElementById('form-kayit').reset();
+          paneliAc(data.kullanici);
+          bildirimGoster(`Üyeliğiniz oluşturuldu ve kaydedildi! Hoş geldiniz, ${data.kullanici.adSoyad}.`, 'success');
+        } else {
+          authMesajGoster(data.hata || 'Üyelik oluşturulamadı.');
+        }
+      } catch (err) {
+        authMesajGoster('Sunucuya bağlanılamadı.');
+      }
+    }
+
+    async function cikisYap() {
+      try {
+        await fetch('/api/auth/cikis', { method: 'POST' });
+      } catch (ignored) { }
+      oturumuKapat();
+      authSekmeDegistir('giris');
+      authMesajGoster('Oturumunuz güvenli şekilde kapatıldı.', 'success');
+    }
+
+    function kullaniciFormdaMi() {
+      const urunModalAcik = !document.getElementById('urun-modal').classList.contains('hidden');
+      const depoModalAcik = !document.getElementById('depo-modal').classList.contains('hidden');
+      const aktif = document.activeElement;
+      const stokFormda = aktif && aktif.closest && aktif.closest('#stok-form') !== null;
+      return urunModalAcik || depoModalAcik || stokFormda;
+    }
+
+    async function verileriYenile(sessiz = false) {
+      if (!oturumAcik) {
+        return;
+      }
+      if (sessiz && kullaniciFormdaMi()) {
+        return;
+      }
+      try {
+        const fetchOps = { cache: 'no-store' };
+        const sirala = document.getElementById('siralama-secici')?.value || '';
+        const urunUrl = sirala ? `/api/urunler?sirala=${encodeURIComponent(sirala)}` : '/api/urunler';
+        const [durumRes, urunRes, depoRes, hareketRes, kritikRes, stackRes, kuyrukRes] = await Promise.all([
+          fetch('/api/durum', fetchOps),
+          fetch(urunUrl, fetchOps),
+          fetch('/api/depolar', fetchOps),
+          fetch('/api/hareketler', fetchOps),
+          fetch('/api/kritik-stok', fetchOps),
+          fetch('/api/stack-durum', fetchOps),
+          fetch('/api/siparisler', fetchOps)
+        ]);
+
+        if (durumRes.status === 401 || urunRes.status === 401) {
+          oturumuKapat();
+          return;
+        }
+
+        const [durumData, urunData, depoData, hareketData, kritikData, stackData, kuyrukData] = await Promise.all([
+          durumRes.json(),
+          urunRes.json(),
+          depoRes.json(),
+          hareketRes.json(),
+          kritikRes.json(),
+          stackRes.json(),
+          kuyrukRes.json()
+        ]);
+
+        globalUrunler = urunData;
+        globalDepolar = depoData;
+        globalHareketler = hareketData;
+
+        // KPI Kartları
+        document.getElementById('kpi-urun-cesidi').textContent = durumData.urunCesidi;
+        document.getElementById('kpi-toplam-stok').textContent = Number(durumData.toplamStok).toLocaleString('tr-TR');
+        document.getElementById('kpi-toplam-deger').textContent = Number(durumData.toplamDeger).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+        document.getElementById('kpi-kritik-sayisi').textContent = durumData.kritikSayisi;
+
+        // Tablolar, Kartlar ve Seçenekler (tüm veriler güncel olduktan sonra)
+        filtreSecenekleriniGuncelle();
+        if (!avlFiltreAktif) {
+          urunleriFiltrele();
+        }
+        dashboardKritikTablosuDoldur(kritikData);
+        dashboardMiadVeKarantinaDoldur(globalUrunler, durumData);
+        dashboardDepoOzetDoldur();
+        depoKartlariniDoldur();
+        depoSelectleriniGuncelle();
         stokUrunSelectDoldur();
+        stackDurumuGoster(stackData);
+        kuyrukListesiGoster(kuyrukData);
+        hareketTablosuDoldur(globalHareketler);
+        document.getElementById('hareket-sayisi-badge').textContent = globalHareketler.length + ' sevk kaydı';
+
         if (!sessiz) {
-          bildirimGoster('Ecza envanter verileri güncellendi.', 'success');
+          bildirimGoster('Envanter verileri güncellendi.', 'success');
         }
       } catch (err) {
         console.error("Yenileme hatası:", err);
       }
     }
 
-    async function durumGetir() {
-      try {
-        const res = await fetch('/api/durum');
-        const data = await res.json();
-        document.getElementById('kpi-urun-cesidi').textContent = data.urunCesidi;
-        document.getElementById('kpi-toplam-stok').textContent = Number(data.toplamStok).toLocaleString('tr-TR');
-        document.getElementById('kpi-toplam-deger').textContent = Number(data.toplamDeger).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
-        document.getElementById('kpi-kritik-sayisi').textContent = data.kritikSayisi;
-      } catch (e) {
-        console.error(e);
-      }
+    function receteRozeti(tur) {
+      const t = (tur || 'NORMAL').toUpperCase();
+      if (t === 'KIRMIZI') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">Kırmızı Reçete</span>`;
+      if (t === 'YESIL') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Yeşil Reçete</span>`;
+      if (t === 'MOR') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-300">Mor Reçete</span>`;
+      if (t === 'TURUNCU') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">Turuncu Reçete</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Normal</span>`;
     }
 
-    async function urunleriGetir() {
-      try {
-        const res = await fetch('/api/urunler');
-        globalUrunler = await res.json();
-        urunTablosuDoldur(globalUrunler);
-        dashboardKritikTablosuDoldur(globalUrunler);
-        filtreSecenekleriniGuncelle();
-        stokUrunSelectDoldur();
-      } catch (e) {
-        console.error(e);
+    function miadRozeti(skt, kalanGun) {
+      if (!skt) return `<span class="text-xs text-slate-400">—</span>`;
+      if (kalanGun !== null && kalanGun < 0) {
+        return `<div class="text-xs font-mono font-bold text-rose-700">${escapeHTML(skt)}</div><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">Süresi Doldu</span>`;
       }
-    }
-
-    async function depolariGetir() {
-      try {
-        const res = await fetch('/api/depolar');
-        globalDepolar = await res.json();
-        depoKartlariniDoldur();
-        dashboardDepoOzetDoldur();
-        depoSelectleriniGuncelle();
-      } catch (e) {
-        console.error(e);
+      if (kalanGun !== null && kalanGun <= 90) {
+        return `<div class="text-xs font-mono font-bold text-amber-700">${escapeHTML(skt)}</div><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">${kalanGun} gün kaldı</span>`;
       }
-    }
-
-    async function hareketleriGetir() {
-      try {
-        const res = await fetch('/api/hareketler');
-        globalHareketler = await res.json();
-        hareketTablosuDoldur(globalHareketler);
-        document.getElementById('hareket-sayisi-badge').textContent = globalHareketler.length + ' sevk kaydı';
-      } catch (e) {
-        console.error(e);
-      }
+      return `<div class="text-xs font-mono text-slate-600">${escapeHTML(skt)}</div><span class="text-[10px] text-emerald-600 font-semibold">${kalanGun !== null ? kalanGun + ' gün' : ''}</span>`;
     }
 
     function urunTablosuDoldur(urunler) {
@@ -665,31 +1345,101 @@
 
       urunler.forEach(u => {
         const tr = document.createElement('tr');
-        tr.className = "hover:bg-slate-50/70 transition border-b border-slate-100";
-        const kritikRozet = u.kritik 
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">⚠ Kritik İlaç</span>`
+        tr.className = u.karantina
+          ? "bg-rose-50/40 hover:bg-rose-50/70 transition border-b border-rose-100"
+          : "hover:bg-slate-50/70 transition border-b border-slate-100";
+
+        let durumRozet = u.kritik
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">⚠ Kritik</span>`
           : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Yeterli</span>`;
+        if (u.karantina) {
+          durumRozet = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white">🔒 Karantina</span>`;
+        }
 
         const depoAdi = getDepoAdi(u.depoId);
+        const altBilgiler = [
+          u.etkenMadde ? `Etken: ${escapeHTML(u.etkenMadde)}` : '',
+          u.partiNo ? `Parti: ${escapeHTML(u.partiNo)}` : ''
+        ].filter(Boolean).join(' • ');
 
         tr.innerHTML = `
-          <td class="py-3 px-4 font-mono text-teal-700 font-bold text-xs">#${u.id}</td>
-          <td class="py-3 px-4 font-semibold text-slate-800 flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> ${escapeHTML(u.ad)}
+          <td class="py-3 px-4 font-mono text-xs">
+            <div class="text-teal-700 font-bold">#${u.id}</div>
+            ${u.barkod ? `<div class="text-[10px] text-slate-400">${escapeHTML(u.barkod)}</div>` : ''}
           </td>
-          <td class="py-3 px-4 text-slate-500 text-xs"><span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-medium">${escapeHTML(u.kategori)}</span></td>
+          <td class="py-3 px-4">
+            <div class="font-semibold text-slate-800 flex items-center gap-1.5 flex-wrap">
+              <span class="w-1.5 h-1.5 rounded-full ${u.karantina ? 'bg-rose-500' : 'bg-teal-500'}"></span>
+              ${escapeHTML(u.ad)}
+              ${u.sogukZincir ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200"><i class="fa-solid fa-snowflake"></i> 2-8°C</span>' : ''}
+            </div>
+            ${altBilgiler ? `<div class="text-[11px] text-slate-400 mt-0.5">${altBilgiler}</div>` : ''}
+          </td>
+          <td class="py-3 px-4 text-xs space-y-1">
+            <div>${receteRozeti(u.receteTuru)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHTML(u.kategori)}</div>
+          </td>
           <td class="py-3 px-4 text-right font-mono font-semibold text-slate-700">${Number(u.fiyat).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</td>
-          <td class="py-3 px-4 text-center font-bold ${u.kritik ? 'text-rose-600' : 'text-slate-800'}">${u.adet} <span class="text-[10px] text-slate-400 font-normal">kutu</span></td>
-          <td class="py-3 px-4 text-center text-slate-500 text-xs">${u.kritikSeviye} kutu</td>
-          <td class="py-3 px-4 text-slate-600"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs border border-slate-200">${getDepoDagilimi(u) || depoAdi}</span></td>
-          <td class="py-3 px-4">${kritikRozet}</td>
-          <td class="py-3 px-4 text-right space-x-1">
+          <td class="py-3 px-4 text-center">
+            <div class="font-bold ${u.kritik ? 'text-rose-600' : 'text-slate-800'}">${Number(u.adet).toLocaleString('tr-TR')} <span class="text-[10px] text-slate-400 font-normal">kutu</span></div>
+            <div class="text-[10px] text-slate-400">Eşik: ${u.kritikSeviye}</div>
+          </td>
+          <td class="py-3 px-4 text-center">${miadRozeti(u.skt, u.sktKalanGun)}</td>
+          <td class="py-3 px-4 text-slate-600 text-xs">
+            <div class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 inline-block">${getDepoDagilimi(u) || depoAdi}</div>
+            ${u.rafKodu ? `<div class="text-[10px] font-mono text-teal-700 mt-1">Raf: ${escapeHTML(u.rafKodu)}</div>` : ''}
+          </td>
+          <td class="py-3 px-4">${durumRozet}</td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button onclick="urunKarantinaDegistir(${u.id}, ${!u.karantina})" title="${u.karantina ? 'Karantinayı Kaldır' : 'Karantinaya Al (Blokla)'}" class="p-1.5 rounded-lg bg-slate-100 hover:bg-amber-50 ${u.karantina ? 'text-amber-600' : 'text-slate-500'} transition border border-slate-200"><i class="fa-solid ${u.karantina ? 'fa-lock-open' : 'fa-ban'}"></i></button>
             <button onclick="urunDuzenle(${u.id})" title="İlacı Düzenle" class="p-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-teal-700 transition border border-slate-200"><i class="fa-solid fa-pen-to-square"></i></button>
             <button onclick="urunSil(${u.id})" title="İlacı Sil" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-rose-600 transition border border-slate-200"><i class="fa-solid fa-trash"></i></button>
           </td>
         `;
         tbody.appendChild(tr);
       });
+    }
+
+    function dashboardMiadVeKarantinaDoldur(urunler, durumData) {
+      const miadListe = document.getElementById('dashboard-miad-listesi');
+      const miadBadge = document.getElementById('kpi-miad-badge');
+      const karantinaListe = document.getElementById('dashboard-karantina-listesi');
+      const karantinaBadge = document.getElementById('kpi-karantina-badge');
+      if (!miadListe || !karantinaListe) return;
+
+      const miadYaklasanlar = urunler
+        .filter(u => u.skt && u.sktKalanGun !== null && u.sktKalanGun <= 90)
+        .sort((a, b) => a.sktKalanGun - b.sktKalanGun);
+      miadBadge.textContent = `${miadYaklasanlar.length} ilaç`;
+
+      if (miadYaklasanlar.length === 0) {
+        miadListe.innerHTML = `<p class="text-center py-4 text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i> 90 gün içinde miadı dolacak ilaç yok.</p>`;
+      } else {
+        miadListe.innerHTML = miadYaklasanlar.slice(0, 5).map(u => `
+          <div class="p-2.5 rounded-xl border ${u.sktKalanGun < 0 ? 'bg-rose-50/70 border-rose-200' : 'bg-amber-50/70 border-amber-200'} flex items-center justify-between">
+            <div>
+              <span class="font-bold text-slate-800">${escapeHTML(u.ad)}</span>
+              <span class="text-[11px] text-slate-500 ml-1">${u.partiNo ? '(' + escapeHTML(u.partiNo) + ')' : ''}</span>
+            </div>
+            <span class="font-mono font-bold ${u.sktKalanGun < 0 ? 'text-rose-700' : 'text-amber-800'}">
+              ${escapeHTML(u.skt)} (${u.sktKalanGun < 0 ? 'DOLDU' : u.sktKalanGun + 'g'})
+            </span>
+          </div>
+        `).join('');
+      }
+
+      const karantinalar = urunler.filter(u => u.karantina);
+      karantinaBadge.textContent = `${karantinalar.length} karantina`;
+      if (karantinalar.length === 0) {
+        karantinaListe.innerHTML = `<p class="text-slate-400">Şu an karantina / geri çağırma altında ilaç yok.</p>`;
+      } else {
+        karantinaListe.innerHTML = karantinalar.map(u => `
+          <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-between">
+            <span class="font-semibold text-rose-800">🔒 ${escapeHTML(u.ad)} ${u.partiNo ? '(' + escapeHTML(u.partiNo) + ')' : ''}</span>
+            <button type="button" onclick="urunKarantinaDegistir(${u.id}, false)" class="text-[11px] font-bold text-rose-700 hover:underline">Blokajı Kaldır</button>
+          </div>
+        `).join('');
+      }
     }
 
     function dashboardKritikTablosuDoldur(urunler) {
@@ -728,15 +1478,22 @@
         const toplamAdet = depodakiUrunler.reduce((acc, curr) => acc + depoStokAdedi(curr, d.id), 0);
         const dolulukOrani = Math.min(100, Math.round((toplamAdet / d.kapasite) * 100));
 
+        const sicaklikRozet = d.sicaklikUyari
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">⚠ ${Number(d.sicaklik).toFixed(1)} °C</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${d.tip === 'SOGUK' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-50 text-emerald-700'}">${d.tip === 'SOGUK' ? '❄' : '🌡'} ${Number(d.sicaklik).toFixed(1)} °C</span>`;
+
         const div = document.createElement('div');
         div.className = "p-3 rounded-xl bg-slate-50 border border-slate-100";
         div.innerHTML = `
-          <div class="flex justify-between items-center text-xs mb-1.5">
+          <div class="flex justify-between items-center text-xs mb-1.5 gap-2">
             <span class="font-bold text-slate-800 flex items-center gap-1.5">
               <i class="fa-solid fa-warehouse text-teal-600"></i>
               ${escapeHTML(d.ad)} <span class="text-slate-400 font-normal">(${escapeHTML(d.konum)})</span>
             </span>
-            <span class="font-mono text-teal-700 font-bold">%${dolulukOrani} Kapasite</span>
+            <div class="flex items-center gap-1.5">
+              ${sicaklikRozet}
+              <span class="font-mono text-teal-700 font-bold">%${dolulukOrani}</span>
+            </div>
           </div>
           <div class="w-full bg-slate-200/80 rounded-full h-1.5 overflow-hidden mb-1.5">
             <div class="bg-teal-500 h-1.5 rounded-full" style="width: ${dolulukOrani}%"></div>
@@ -760,6 +1517,10 @@
         const toplamTutar = depodakiUrunler.reduce((acc, curr) => acc + (depoStokAdedi(curr, d.id) * curr.fiyat), 0);
         const dolulukOrani = Math.min(100, Math.round((toplamAdet / d.kapasite) * 100));
 
+        const sicaklikDurum = d.sicaklikUyari
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200">⚠ Limit Dışı: ${Number(d.sicaklik).toFixed(1)} °C</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${d.tip === 'SOGUK' ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${d.tip === 'SOGUK' ? '❄ Soğuk Zincir' : '🌡 Oda'} • ${Number(d.sicaklik).toFixed(1)} °C</span>`;
+
         const card = document.createElement('div');
         card.className = "soft-card rounded-2xl p-5 bg-white relative overflow-hidden";
         card.innerHTML = `
@@ -771,8 +1532,12 @@
               <i class="fa-solid fa-location-dot mr-1 text-rose-500"></i> ${escapeHTML(d.konum)}
             </span>
           </div>
-          <h3 class="text-base font-bold text-slate-800 mb-0.5">${escapeHTML(d.ad)}</h3>
-          <p class="text-xs text-slate-500 mb-3">Kapasite Hacmi: ${d.kapasite.toLocaleString()} kutu</p>
+          <h3 class="text-base font-bold text-slate-800 mb-1">${escapeHTML(d.ad)}</h3>
+          <div class="flex items-center justify-between mb-3">
+            ${sicaklikDurum}
+            <button type="button" onclick="depoSicaklikGuncelle(${d.id}, '${d.tip}', ${d.sicaklik})" class="text-[11px] text-teal-700 hover:underline font-semibold">°C Güncelle</button>
+          </div>
+          <p class="text-xs text-slate-500 mb-2">Kapasite Hacmi: ${d.kapasite.toLocaleString()} kutu</p>
 
           <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden mb-2">
             <div class="bg-teal-500 h-1.5 rounded-full" style="width: ${dolulukOrani}%"></div>
@@ -802,7 +1567,7 @@
       tbody.innerHTML = '';
 
       if (hareketler.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">Henüz kayıtlı sevk veya mal kabul hareketi yok.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">Henüz kayıtlı sevk veya mal kabul hareketi yok.</td></tr>`;
         return;
       }
 
@@ -816,6 +1581,9 @@
 
         const urun = globalUrunler.find(u => u.id === h.urunId);
         const urunAdi = urun ? escapeHTML(urun.ad) : `ID: ${h.urunId}`;
+        const hedefMetin = (h.tur === 'CIKIS' && h.hedefEczane)
+          ? `<span class="font-semibold text-rose-700">${escapeHTML(h.hedefEczane)}</span>`
+          : getDepoAdi(h.hedefDepoId);
 
         tr.innerHTML = `
           <td class="py-3 px-4 font-mono text-xs text-slate-500">${h.tarih}</td>
@@ -823,7 +1591,8 @@
           <td class="py-3 px-4 font-semibold text-slate-800">${urunAdi}</td>
           <td class="py-3 px-4 text-center font-bold text-slate-700">${h.miktar} kutu</td>
           <td class="py-3 px-4 text-slate-500 text-xs">${getDepoAdi(h.kaynakDepoId)}</td>
-          <td class="py-3 px-4 text-slate-500 text-xs">${getDepoAdi(h.hedefDepoId)}</td>
+          <td class="py-3 px-4 text-slate-500 text-xs">${hedefMetin}</td>
+          <td class="py-3 px-4 text-slate-500 text-xs">${escapeHTML(h.islemYapan || '—')}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -833,12 +1602,22 @@
       const arama = document.getElementById('arama-kutusu').value.toLowerCase().trim();
       const kat = document.getElementById('kategori-filtre').value;
       const dep = document.getElementById('depo-filtre').value;
+      const rec = document.getElementById('recete-filtre')?.value || '';
 
       const filtrelenmis = globalUrunler.filter(u => {
-        const adEslesir = u.ad.toLowerCase().includes(arama) || String(u.id).includes(arama);
+        const adEslesir =
+          u.ad.toLowerCase().includes(arama) ||
+          String(u.id).includes(arama) ||
+          (u.barkod || '').toLowerCase().includes(arama) ||
+          (u.partiNo || '').toLowerCase().includes(arama) ||
+          (u.etkenMadde || '').toLowerCase().includes(arama);
         const katEslesir = kat === "" || u.kategori === kat;
         const depEslesir = dep === "" || depoStokAdedi(u, Number(dep)) > 0;
-        return adEslesir && katEslesir && depEslesir;
+        let recEslesir = true;
+        if (rec === 'SOGUK') recEslesir = Boolean(u.sogukZincir);
+        else if (rec === 'KARANTINA') recEslesir = Boolean(u.karantina);
+        else if (rec !== '') recEslesir = (u.receteTuru || 'NORMAL').toUpperCase() === rec;
+        return adEslesir && katEslesir && depEslesir && recEslesir;
       });
 
       urunTablosuDoldur(filtrelenmis);
@@ -846,67 +1625,142 @@
 
     function filtreSecenekleriniGuncelle() {
       const katSelect = document.getElementById('kategori-filtre');
+      const oncekiKat = katSelect.value;
       const kategoriler = [...new Set(globalUrunler.map(u => u.kategori))];
       katSelect.innerHTML = '<option value="">Tüm İlaç Türleri</option>';
       kategoriler.forEach(k => {
         katSelect.innerHTML += `<option value="${escapeHTML(k)}">${escapeHTML(k)}</option>`;
       });
+      if ([...katSelect.options].some(o => o.value === oncekiKat)) {
+        katSelect.value = oncekiKat;
+      }
 
       const depSelect = document.getElementById('depo-filtre');
+      const oncekiDep = depSelect.value;
       depSelect.innerHTML = '<option value="">Tüm Depolar</option>';
       globalDepolar.forEach(d => {
         depSelect.innerHTML += `<option value="${d.id}">${escapeHTML(d.ad)}</option>`;
       });
+      if ([...depSelect.options].some(o => o.value === oncekiDep)) {
+        depSelect.value = oncekiDep;
+      }
     }
 
     function depoSelectleriniGuncelle() {
+      const modalAcik = !document.getElementById('urun-modal').classList.contains('hidden');
       const formDepo = document.getElementById('form-urun-depo');
-      const transferHedef = document.getElementById('stok-hedef-depo-select');
-      formDepo.innerHTML = '';
-      transferHedef.innerHTML = '';
-
-      globalDepolar.forEach(d => {
-        const opt = `<option value="${d.id}">${escapeHTML(d.ad)} (Tesis #${d.id})</option>`;
-        formDepo.innerHTML += opt;
-      });
-      stokKaynakDegisti();
+      if (!modalAcik) {
+        const oncekiFormDepo = formDepo.value;
+        formDepo.innerHTML = '';
+        globalDepolar.forEach(d => {
+          formDepo.innerHTML += `<option value="${d.id}">${escapeHTML(d.ad)} (Tesis #${d.id})</option>`;
+        });
+        if ([...formDepo.options].some(o => o.value === oncekiFormDepo)) {
+          formDepo.value = oncekiFormDepo;
+        }
+      }
     }
 
     function stokUrunSelectDoldur() {
       const select = document.getElementById('stok-urun-select');
+      const oncekiSecim = select.value;
       select.innerHTML = '';
       globalUrunler.forEach(u => {
         const stoklar = u.depoStoklari && u.depoStoklari.length > 0
           ? u.depoStoklari
           : [{ depoId: u.depoId, adet: 0 }];
         stoklar.forEach(stok => {
-          select.innerHTML += `<option value="${u.id}|${stok.depoId}">${u.id} - ${escapeHTML(u.ad)} (${stok.adet} kutu - ${getDepoAdi(stok.depoId)})</option>`;
+          select.innerHTML += `<option value="${u.id}|${stok.depoId}">${u.id} - ${escapeHTML(u.ad)} (${Number(stok.adet).toLocaleString('tr-TR')} kutu - ${getDepoAdi(stok.depoId)})</option>`;
         });
       });
+      if (oncekiSecim && [...select.options].some(o => o.value === oncekiSecim)) {
+        select.value = oncekiSecim;
+      }
       stokKaynakDegisti();
+    }
+
+    function seciliKaynakBilgisiAl() {
+      const val = document.getElementById('stok-urun-select').value;
+      if (!val || !val.includes('|')) return null;
+      const [urunIdStr, depoIdStr] = val.split('|');
+      const urunId = Number(urunIdStr);
+      const kaynakDepoId = Number(depoIdStr);
+      const urun = globalUrunler.find(u => u.id === urunId);
+      const mevcutStok = urun ? depoStokAdedi(urun, kaynakDepoId) : 0;
+      return { urunId, kaynakDepoId, urun, mevcutStok };
     }
 
     function stokKaynakDegisti() {
       const hedefSelect = document.getElementById('stok-hedef-depo-select');
       if (!hedefSelect) return;
-      const selected = document.getElementById('stok-urun-select').value.split('|');
-      const kaynakDepoId = Number(selected[1]);
+      const oncekiHedef = hedefSelect.value;
+      const bilgi = seciliKaynakBilgisiAl();
+      const kaynakDepoId = bilgi ? bilgi.kaynakDepoId : -1;
+
       hedefSelect.innerHTML = '';
       globalDepolar.filter(d => d.id !== kaynakDepoId).forEach(d => {
         hedefSelect.innerHTML += `<option value="${d.id}">${escapeHTML(d.ad)} (Tesis #${d.id})</option>`;
       });
+      if (oncekiHedef && [...hedefSelect.options].some(o => o.value === oncekiHedef)) {
+        hedefSelect.value = oncekiHedef;
+      }
+
+      const tur = document.querySelector('input[name="stokTur"]:checked')?.value || 'GIRIS';
+      const bilgiKutusu = document.getElementById('stok-kaynak-bilgi');
+      const miktarInput = document.getElementById('stok-miktar');
+      const tumunuBtn = document.getElementById('btn-tumunu-sec');
+
+      if (bilgi && bilgi.urun) {
+        bilgiKutusu.innerHTML = `
+          <span><strong>Kaynak:</strong> ${escapeHTML(getDepoAdi(bilgi.kaynakDepoId))}</span>
+          <span class="font-mono font-bold text-teal-700">Mevcut: ${Number(bilgi.mevcutStok).toLocaleString('tr-TR')} kutu</span>
+        `;
+        if (tur === 'TRANSFER' || tur === 'CIKIS') {
+          miktarInput.max = bilgi.mevcutStok;
+          tumunuBtn.textContent = tur === 'TRANSFER' ? `Tümünü Aktar (${bilgi.mevcutStok})` : `Tümünü Çıkar (${bilgi.mevcutStok})`;
+          tumunuBtn.classList.toggle('hidden', bilgi.mevcutStok <= 0);
+        } else {
+          miktarInput.removeAttribute('max');
+          tumunuBtn.classList.add('hidden');
+        }
+      } else {
+        bilgiKutusu.innerHTML = '<span>İşlem yapmak için önce ürün ekleyin.</span>';
+        miktarInput.removeAttribute('max');
+        tumunuBtn.classList.add('hidden');
+      }
+      if (tur === 'TRANSFER') {
+        depoRotasiGoster();
+      }
+    }
+
+    function tumStoguSec() {
+      const bilgi = seciliKaynakBilgisiAl();
+      if (bilgi && bilgi.mevcutStok > 0) {
+        document.getElementById('stok-miktar').value = bilgi.mevcutStok;
+      }
     }
 
     function urunModalAc(duzenleMi = false) {
       document.getElementById('urun-modal-baslik').textContent = duzenleMi ? 'İlaç Bilgilerini Güncelle' : 'Yeni İlaç Kaydı';
       document.getElementById('form-urun-id').disabled = duzenleMi;
       editingProductId = duzenleMi ? Number(document.getElementById('form-urun-id').value) : null;
+      const dagilimKutusu = document.getElementById('form-urun-dagilim-bilgi');
+      if (duzenleMi) {
+        const u = globalUrunler.find(item => item.id === editingProductId);
+        if (u) {
+          dagilimKutusu.innerHTML = `<strong>Mevcut Depo Dağılımı:</strong> ${getDepoDagilimi(u) || 'Stok yok'} (Toplam: ${Number(u.adet).toLocaleString('tr-TR')} kutu)`;
+          dagilimKutusu.classList.remove('hidden');
+        }
+      } else {
+        dagilimKutusu.classList.add('hidden');
+      }
       document.getElementById('urun-modal').classList.remove('hidden');
     }
 
     function urunModalKapat() {
       document.getElementById('urun-modal').classList.add('hidden');
       document.getElementById('urun-form').reset();
+      document.getElementById('form-urun-dagilim-bilgi').classList.add('hidden');
       editingProductId = null;
     }
 
@@ -914,14 +1768,25 @@
       const u = globalUrunler.find(item => item.id === id);
       if (!u) return;
 
-      const depoId = u.depoId;
+      const aktifDepo = (u.depoStoklari && u.depoStoklari.length > 0 && depoStokAdedi(u, u.depoId) === 0)
+        ? u.depoStoklari[0].depoId
+        : u.depoId;
+
       document.getElementById('form-urun-id').value = u.id;
       document.getElementById('form-urun-ad').value = u.ad;
       document.getElementById('form-urun-kategori').value = u.kategori;
       document.getElementById('form-urun-fiyat').value = u.fiyat;
-      document.getElementById('form-urun-adet').value = depoStokAdedi(u, depoId);
+      document.getElementById('form-urun-adet').value = depoStokAdedi(u, aktifDepo);
       document.getElementById('form-urun-kritik').value = u.kritikSeviye;
-      document.getElementById('form-urun-depo').value = u.depoId;
+      document.getElementById('form-urun-depo').value = aktifDepo;
+      document.getElementById('form-urun-barkod').value = u.barkod || '';
+      document.getElementById('form-urun-parti').value = u.partiNo || '';
+      document.getElementById('form-urun-skt').value = u.skt || '';
+      document.getElementById('form-urun-etken').value = u.etkenMadde || '';
+      document.getElementById('form-urun-recete').value = u.receteTuru || 'NORMAL';
+      document.getElementById('form-urun-raf').value = u.rafKodu || '';
+      document.getElementById('form-urun-soguk').checked = Boolean(u.sogukZincir);
+      document.getElementById('form-urun-karantina').checked = Boolean(u.karantina);
 
       urunModalAc(true);
     }
@@ -944,7 +1809,15 @@
         fiyat: document.getElementById('form-urun-fiyat').value,
         adet: document.getElementById('form-urun-adet').value,
         kritikSeviye: document.getElementById('form-urun-kritik').value,
-        depoId: document.getElementById('form-urun-depo').value
+        depoId: document.getElementById('form-urun-depo').value,
+        barkod: document.getElementById('form-urun-barkod').value,
+        partiNo: document.getElementById('form-urun-parti').value,
+        skt: document.getElementById('form-urun-skt').value,
+        etkenMadde: document.getElementById('form-urun-etken').value,
+        receteTuru: document.getElementById('form-urun-recete').value,
+        rafKodu: document.getElementById('form-urun-raf').value,
+        sogukZincir: String(document.getElementById('form-urun-soguk').checked),
+        karantina: String(document.getElementById('form-urun-karantina').checked)
       };
 
       try {
@@ -955,9 +1828,9 @@
         });
         const result = await res.json();
         if (result.basarili) {
-          bildirimGoster('İlaç kaydı başarıyla kaydedildi!', 'success');
+          bildirimGoster('Ürün kaydı güncellendi ve CSV dosyasına yazıldı!', 'success');
           urunModalKapat();
-          verileriYenile();
+          await verileriYenile(true);
         } else {
           bildirimGoster(result.hata || 'Kayıt başarısız!', 'error');
         }
@@ -973,8 +1846,8 @@
         const res = await fetch(`/api/urunler?id=${id}`, { method: 'DELETE' });
         const result = await res.json();
         if (result.basarili) {
-          bildirimGoster('İlaç envanterden silindi.', 'success');
-          verileriYenile();
+          bildirimGoster('Ürün silindi ve CSV güncellendi.', 'success');
+          await verileriYenile(true);
         } else {
           bildirimGoster(result.hata || 'Silme işlemi başarısız!', 'error');
         }
@@ -986,24 +1859,53 @@
     function stokTurDegisti() {
       const tur = document.querySelector('input[name="stokTur"]:checked').value;
       const hedefAlan = document.getElementById('stok-hedef-depo-alani');
+      const eczaneAlan = document.getElementById('stok-hedef-eczane-alani');
       if (tur === 'TRANSFER') {
         hedefAlan.classList.remove('hidden');
-        stokKaynakDegisti();
       } else {
         hedefAlan.classList.add('hidden');
       }
+      if (eczaneAlan) {
+        if (tur === 'CIKIS') eczaneAlan.classList.remove('hidden');
+        else eczaneAlan.classList.add('hidden');
+      }
+      stokKaynakDegisti();
     }
 
     async function stokHareketiUygula(e) {
       e.preventDefault();
       const tur = document.querySelector('input[name="stokTur"]:checked').value;
-      const urunSecimi = document.getElementById('stok-urun-select').value.split('|');
-      const urunId = urunSecimi[0];
-      const kaynakDepoId = urunSecimi[1];
-      const miktar = document.getElementById('stok-miktar').value;
-      const hedefDepoId = document.getElementById('stok-hedef-depo-select').value;
+      const bilgi = seciliKaynakBilgisiAl();
+      if (!bilgi) {
+        bildirimGoster('Lütfen geçerli bir ürün seçin.', 'error');
+        return;
+      }
 
-      const veri = { urunId, tur, miktar, kaynakDepoId, hedefDepoId };
+      const urunId = bilgi.urunId;
+      const kaynakDepoId = bilgi.kaynakDepoId;
+      const miktar = Number(document.getElementById('stok-miktar').value);
+      const hedefDepoId = Number(document.getElementById('stok-hedef-depo-select').value);
+
+      if (!miktar || miktar <= 0) {
+        bildirimGoster('Miktar 0\'dan büyük olmalıdır.', 'error');
+        return;
+      }
+      if ((tur === 'TRANSFER' || tur === 'CIKIS') && miktar > bilgi.mevcutStok) {
+        bildirimGoster(`Yetersiz stok! ${getDepoAdi(kaynakDepoId)} deposunda en fazla ${bilgi.mevcutStok} kutu var.`, 'error');
+        return;
+      }
+      if (tur === 'TRANSFER' && (!hedefDepoId || hedefDepoId === kaynakDepoId)) {
+        bildirimGoster('Lütfen kaynak depodan farklı bir hedef depo seçin.', 'error');
+        return;
+      }
+
+      if (tur === 'CIKIS' && bilgi.urun && bilgi.urun.receteTuru && bilgi.urun.receteTuru !== 'NORMAL') {
+        const onay = confirm(`DİKKAT: "${bilgi.urun.ad}" ${bilgi.urun.receteTuru} REÇETE kapsamındadır. Kontrollü ilaç sevkini onaylıyor musunuz?`);
+        if (!onay) return;
+      }
+
+      const hedefEczane = document.getElementById('stok-hedef-eczane')?.value.trim() || '';
+      const veri = { urunId, tur, miktar, kaynakDepoId, hedefDepoId, hedefEczane };
 
       try {
         const res = await fetch('/api/stok-hareketi', {
@@ -1013,10 +1915,18 @@
         });
         const result = await res.json();
         if (result.basarili) {
-          bildirimGoster('İlaç sevk hareketi kaydedildi!', 'success');
-          document.getElementById('stok-form').reset();
+          if (tur === 'TRANSFER') {
+            bildirimGoster(
+              `${miktar.toLocaleString('tr-TR')} kutu aktarıldı! (${getDepoAdi(kaynakDepoId)}: ${Number(result.kaynakDepoAdedi).toLocaleString('tr-TR')} | ${getDepoAdi(hedefDepoId)}: ${Number(result.hedefDepoAdedi).toLocaleString('tr-TR')})`,
+              'success'
+            );
+          } else {
+            bildirimGoster('Stok hareketi kaydedildi ve CSV güncellendi!', 'success');
+          }
+          document.getElementById('stok-miktar').value = '';
+          if (document.activeElement) document.activeElement.blur();
+          await verileriYenile(true);
           stokTurDegisti();
-          verileriYenile();
         } else {
           bildirimGoster(result.hata || 'İşlem başarısız!', 'error');
         }
@@ -1049,7 +1959,9 @@
         id: document.getElementById('form-depo-id').value,
         ad: document.getElementById('form-depo-ad').value,
         kapasite: document.getElementById('form-depo-kapasite').value,
-        konum: document.getElementById('form-depo-konum').value
+        konum: document.getElementById('form-depo-konum').value,
+        tip: document.getElementById('form-depo-tip').value,
+        sicaklik: document.getElementById('form-depo-sicaklik').value
       };
 
       try {
@@ -1060,15 +1972,321 @@
         });
         const result = await res.json();
         if (result.basarili) {
-          bildirimGoster('Yeni ecza deposu başarıyla eklendi!', 'success');
+          bildirimGoster('Depo kaydedildi ve CSV dosyasına yazıldı!', 'success');
+          document.getElementById('depo-form').reset();
           depoModalKapat();
-          verileriYenile();
+          await verileriYenile(true);
         } else {
           bildirimGoster(result.hata || 'Depo eklenemedi!', 'error');
         }
       } catch (err) {
         bildirimGoster('Bağlantı hatası!', 'error');
       }
+    }
+
+    // =========================================================================
+    // VERİ YAPILARI KONTROLLERİ (BST, AVL, MERGE SORT, STACK, QUEUE, GRAF)
+    // =========================================================================
+
+    function siralamaDegisti() {
+      avlFiltreAktif = false;
+      document.getElementById('btn-avl-temizle').classList.add('hidden');
+      document.getElementById('avl-sonuc-bilgi').textContent = '';
+      verileriYenile(true);
+    }
+
+    async function avlFiyatAra() {
+      const minVal = document.getElementById('avl-min').value.trim();
+      const maxVal = document.getElementById('avl-max').value.trim();
+      const min = minVal === '' ? 0 : Number(minVal);
+      const max = maxVal === '' ? 999999999 : Number(maxVal);
+
+      if (min > max) {
+        bildirimGoster('Min fiyat, Max fiyattan büyük olamaz.', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/arama?tip=avl&min=${encodeURIComponent(min)}&max=${encodeURIComponent(max)}`, { cache: 'no-store' });
+        const data = await res.json();
+        avlFiltreAktif = true;
+        urunTablosuDoldur(data.sonuclar || []);
+        document.getElementById('btn-avl-temizle').classList.remove('hidden');
+        document.getElementById('avl-sonuc-bilgi').textContent = `AVL sonucu: ${(data.sonuclar || []).length} ürün bulundu`;
+      } catch (err) {
+        bildirimGoster('AVL sorgusu başarısız.', 'error');
+      }
+    }
+
+    function avlTemizle() {
+      avlFiltreAktif = false;
+      document.getElementById('avl-min').value = '';
+      document.getElementById('avl-max').value = '';
+      document.getElementById('btn-avl-temizle').classList.add('hidden');
+      document.getElementById('avl-sonuc-bilgi').textContent = '';
+      urunleriFiltrele();
+    }
+
+    async function depoRotasiGoster() {
+      const bilgi = seciliKaynakBilgisiAl();
+      const hedefId = Number(document.getElementById('stok-hedef-depo-select')?.value);
+      const kutu = document.getElementById('graf-rota-bilgi');
+      if (!kutu || !bilgi || !hedefId || bilgi.kaynakDepoId === hedefId) return;
+
+      try {
+        const res = await fetch(`/api/depo-rota?kaynak=${bilgi.kaynakDepoId}&hedef=${hedefId}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const yol = (data.rota || []).map(d => escapeHTML(d.ad)).join(' → ');
+        const adimMetni = data.adimSayisi >= 0 ? `${data.adimSayisi} aktarma` : 'Rota yok';
+        kutu.innerHTML = `
+          <span><i class="fa-solid fa-route text-sky-600 mr-1.5"></i><strong>Rota (${adimMetni}):</strong> ${yol || 'Bağlantı yok'}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white text-sky-700 border border-sky-200 shrink-0">Graf BFS</span>
+        `;
+      } catch (ignored) {}
+    }
+
+    function stackDurumuGoster(stackData) {
+      const kutu = document.getElementById('stack-bilgi');
+      const btn = document.getElementById('btn-stack-undo');
+      if (!kutu || !btn) return;
+
+      if (!stackData || !stackData.sonIslem || stackData.boyut === 0) {
+        kutu.innerHTML = 'Yığında geri alınacak işlem yok.';
+        btn.disabled = true;
+        return;
+      }
+
+      const s = stackData.sonIslem;
+      const urun = globalUrunler.find(u => u.id === s.urunId);
+      const urunAdi = urun ? escapeHTML(urun.ad) : `Ürün #${s.urunId}`;
+      const detay = s.tur === 'TRANSFER'
+        ? `${getDepoAdi(s.kaynakDepoId)} → ${getDepoAdi(s.hedefDepoId)}`
+        : getDepoAdi(s.kaynakDepoId);
+
+      kutu.innerHTML = `
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-bold text-slate-800">${urunAdi}</span>
+          <span class="font-mono text-[11px] text-amber-700 font-bold">Yığın: ${stackData.boyut}</span>
+        </div>
+        <div class="text-slate-600">${escapeHTML(s.tur)} • <strong>${Number(s.miktar).toLocaleString('tr-TR')} kutu</strong> (${escapeHTML(detay)})</div>
+      `;
+      btn.disabled = false;
+    }
+
+    async function sonIslemiGeriAl() {
+      try {
+        const res = await fetch('/api/stok-geri-al', { method: 'POST' });
+        const result = await res.json();
+        if (res.ok && result.basarili) {
+          bildirimGoster(result.mesaj || 'Son işlem geri alındı!', 'success');
+          await verileriYenile(true);
+        } else {
+          bildirimGoster(result.hata || 'Geri alma başarısız.', 'error');
+        }
+      } catch (err) {
+        bildirimGoster('Bağlantı hatası!', 'error');
+      }
+    }
+
+    async function kuyrugaEkle() {
+      const tur = document.querySelector('input[name="stokTur"]:checked').value;
+      const bilgi = seciliKaynakBilgisiAl();
+      if (!bilgi) {
+        bildirimGoster('Lütfen geçerli bir ürün seçin.', 'error');
+        return;
+      }
+      const miktar = Number(document.getElementById('stok-miktar').value);
+      const hedefDepoId = Number(document.getElementById('stok-hedef-depo-select').value);
+
+      if (!miktar || miktar <= 0) {
+        bildirimGoster('Miktar 0\'dan büyük olmalıdır.', 'error');
+        return;
+      }
+      if (tur === 'TRANSFER' && (!hedefDepoId || hedefDepoId === bilgi.kaynakDepoId)) {
+        bildirimGoster('Lütfen farklı bir hedef depo seçin.', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/siparisler', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            urunId: bilgi.urunId,
+            tur,
+            miktar,
+            kaynakDepoId: bilgi.kaynakDepoId,
+            hedefDepoId
+          })
+        });
+        const result = await res.json();
+        if (res.ok && result.basarili) {
+          bildirimGoster(result.mesaj || 'Sipariş kuyruğa eklendi!', 'success');
+          document.getElementById('stok-miktar').value = '';
+          if (document.activeElement) document.activeElement.blur();
+          await verileriYenile(true);
+        } else {
+          bildirimGoster(result.hata || 'Kuyruğa eklenemedi.', 'error');
+        }
+      } catch (err) {
+        bildirimGoster('Bağlantı hatası!', 'error');
+      }
+    }
+
+    function kuyrukListesiGoster(kuyruk) {
+      const liste = document.getElementById('kuyruk-listesi');
+      const badge = document.getElementById('kuyruk-badge');
+      const btn = document.getElementById('btn-queue-isle');
+      if (!liste || !badge || !btn) return;
+
+      badge.textContent = `Queue: ${kuyruk.length}`;
+      if (!kuyruk || kuyruk.length === 0) {
+        liste.innerHTML = '<p class="text-center py-4 text-slate-400">Kuyrukta bekleyen talep yok.</p>';
+        btn.disabled = true;
+        return;
+      }
+
+      btn.disabled = false;
+      liste.innerHTML = kuyruk.map(item => {
+        const urun = globalUrunler.find(u => u.id === item.urunId);
+        const urunAdi = urun ? escapeHTML(urun.ad) : `Ürün #${item.urunId}`;
+        const depoBilgi = item.tur === 'TRANSFER'
+          ? `${getDepoAdi(item.kaynakDepoId)} → ${getDepoAdi(item.hedefDepoId)}`
+          : getDepoAdi(item.kaynakDepoId);
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-slate-800">#${item.sira} ${urunAdi}</span>
+              <div class="text-[11px] text-slate-500">${escapeHTML(item.tur)} • ${Number(item.miktar).toLocaleString('tr-TR')} kutu (${escapeHTML(depoBilgi)})</div>
+            </div>
+            ${item.sira === 1 ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Sırada</span>' : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function siradakiSiparisiIsle() {
+      try {
+        const res = await fetch('/api/siparisler/isle', { method: 'POST' });
+        const result = await res.json();
+        if (res.ok && result.basarili) {
+          bildirimGoster(result.mesaj || 'Sipariş işlendi!', 'success');
+          await verileriYenile(true);
+        } else {
+          bildirimGoster(result.hata || 'Sipariş işlenemedi.', 'error');
+        }
+      } catch (err) {
+        bildirimGoster('Bağlantı hatası!', 'error');
+      }
+    }
+
+    // =========================================================================
+    // ECZA DEPOSU İŞLEMLERİ (KARANTİNA/RECALL, SICAKLIK, CSV DIŞA AKTAR)
+    // =========================================================================
+
+    async function urunKarantinaDegistir(urunId, durum) {
+      try {
+        const res = await fetch('/api/karantina', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urunId, karantina: durum })
+        });
+        const data = await res.json();
+        if (res.ok && data.basarili) {
+          bildirimGoster(data.mesaj, 'success');
+          await verileriYenile(true);
+        } else {
+          bildirimGoster(data.hata || 'Karantina güncellenemedi.', 'error');
+        }
+      } catch (err) {
+        bildirimGoster('Bağlantı hatası!', 'error');
+      }
+    }
+
+    async function partiKarantinaUygula(durum) {
+      const partiNo = document.getElementById('recall-parti-input').value.trim();
+      if (!partiNo) {
+        bildirimGoster('Lütfen bir Parti / Lot No girin.', 'error');
+        return;
+      }
+      try {
+        const res = await fetch('/api/karantina', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ partiNo, karantina: durum })
+        });
+        const data = await res.json();
+        if (res.ok && data.basarili) {
+          bildirimGoster(data.mesaj, 'success');
+          document.getElementById('recall-parti-input').value = '';
+          await verileriYenile(true);
+        } else {
+          bildirimGoster(data.hata || 'Parti bulunamadı.', 'error');
+        }
+      } catch (err) {
+        bildirimGoster('Bağlantı hatası!', 'error');
+      }
+    }
+
+    async function depoSicaklikGuncelle(depoId, mevcutTip, mevcutSicaklik) {
+      const yeniSicaklik = prompt(`Depo #${depoId} güncel sıcaklığını (°C) girin:`, mevcutSicaklik);
+      if (yeniSicaklik === null || yeniSicaklik.trim() === '') return;
+      const tipSec = prompt(`Depo tipi (SOGUK = 2-8°C veya ODA = 15-25°C):`, mevcutTip);
+      if (tipSec === null || tipSec.trim() === '') return;
+      try {
+        const res = await fetch('/api/depo-detay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ depoId, sicaklik: yeniSicaklik.trim(), tip: tipSec.trim().toUpperCase() })
+        });
+        const data = await res.json();
+        if (res.ok && data.basarili) {
+          bildirimGoster(data.mesaj, 'success');
+          await verileriYenile(true);
+        } else {
+          bildirimGoster(data.hata || 'Güncellenemedi.', 'error');
+        }
+      } catch (err) {
+        bildirimGoster('Bağlantı hatası!', 'error');
+      }
+    }
+
+    function csvDosyaIndir(dosyaAdi, satirlar) {
+      const icerik = '\uFEFF' + satirlar.join('\n');
+      const blob = new Blob([icerik], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = dosyaAdi;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function urunlerCsvIndir() {
+      const satirlar = ['ID,Ad,Kategori,Fiyat,Adet,KritikSeviye,Barkod,PartiNo,SKT,EtkenMadde,ReceteTuru,RafKodu,SogukZincir,Karantina'];
+      globalUrunler.forEach(u => {
+        satirlar.push([
+          u.id, u.ad, u.kategori, u.fiyat, u.adet, u.kritikSeviye,
+          u.barkod || '', u.partiNo || '', u.skt || '', u.etkenMadde || '',
+          u.receteTuru || 'NORMAL', u.rafKodu || '', u.sogukZincir, u.karantina
+        ].join(','));
+      });
+      csvDosyaIndir('eczadepo_urunler.csv', satirlar);
+      bildirimGoster('Ürün envanter raporu CSV olarak indirildi.', 'success');
+    }
+
+    function hareketlerCsvIndir() {
+      const satirlar = ['Tarih,Tur,UrunID,Miktar,KaynakDepo,HedefDepo,HedefEczane,IslemYapan'];
+      globalHareketler.forEach(h => {
+        satirlar.push([
+          h.tarih, h.tur, h.urunId, h.miktar,
+          getDepoAdi(h.kaynakDepoId), getDepoAdi(h.hedefDepoId),
+          h.hedefEczane || '', h.islemYapan || ''
+        ].join(','));
+      });
+      csvDosyaIndir('eczadepo_hareket_defteri.csv', satirlar);
+      bildirimGoster('İlaç hareket defteri CSV olarak indirildi.', 'success');
     }
 
     function sekmeDegistir(sekmeAdi) {
@@ -1112,12 +2330,12 @@
     function bildirimGoster(mesaj, tip = 'success') {
       const toast = document.getElementById('toast');
       toast.textContent = mesaj;
-      toast.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-xl p-3.5 shadow-lg border text-sm font-semibold transition-all ${
-        tip === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
-      }`;
+      toast.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-xl p-3.5 shadow-lg border text-sm font-semibold transition-all ${tip === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
+        }`;
       toast.classList.remove('hidden');
       setTimeout(() => toast.classList.add('hidden'), 3500);
     }
   </script>
 </body>
+
 </html>
