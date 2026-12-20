@@ -1,66 +1,62 @@
 package depo;
 
 import model.Depo;
-import model.Ilac;
+import model.Urun;
 import java.util.ArrayList;
 import java.util.List;
 
-// Ilac bagli liste dugumu
 class IlacDugum {
-    Ilac ilac;
+    Urun urun;
     IlacDugum sonraki;
 
-    public IlacDugum(Ilac ilac) {
-        this.ilac = ilac;
+    public IlacDugum(Urun urun) {
+        this.urun = urun;
         this.sonraki = null;
     }
 }
 
 public class DepoYonetimi {
-    private List<Depo> depoListesi = new ArrayList<>();
+    private List<Depo> depolar = new ArrayList<>();
     private IlacDugum bas = null;
-    private int toplamMiktar = 0;
+    private int toplamAdet = 0;
 
-    // Depo ekleme
     public void depoEkle(Depo d) {
-        depoListesi.add(d);
+        depolar.add(d);
     }
 
-    // Depo silme
     public boolean depoSil(int id) {
-        for (int i = 0; i < depoListesi.size(); i++) {
-            if (depoListesi.get(i).getId() == id) {
-                depoListesi.remove(i);
+        for (int i = 0; i < depolar.size(); i++) {
+            if (depolar.get(i).getId() == id) {
+                depolar.remove(i);
                 return true;
             }
         }
         return false;
     }
 
-    // Depoya bagli liste ile ilac ekleme
-    public boolean ilacEkle(Ilac yeni, int maxKapasite) {
-        if (toplamMiktar + yeni.getMiktar() > maxKapasite) {
-            System.out.println("Kapasite yetersiz, ilac eklenemedi.");
+    public boolean ilacEkle(Urun yeni, int maxKapasite) {
+        if (toplamAdet + yeni.getAdet() > maxKapasite) {
             return false;
         }
-
         IlacDugum yeniDugum = new IlacDugum(yeni);
         yeniDugum.sonraki = bas;
         bas = yeniDugum;
-        toplamMiktar += yeni.getMiktar();
+        toplamAdet += yeni.getAdet();
         return true;
     }
 
-    // Bagli listedeki ilaclari ekrana basma
-    public void ilaclariGoster() {
-        if (bas == null) {
-            System.out.println("Depoda ilac yok.");
-            return;
-        }
+    public int getToplamAdet() {
+        return toplamAdet;
+    }
 
+    public List<Depo> getDepolar() {
+        return depolar;
+    }
+
+    public void ilaclariGoster() {
         IlacDugum temp = bas;
         while (temp != null) {
-            System.out.println("ID: " + temp.ilac.getId() + " - Ad: " + temp.ilac.getAd() + " - Miktar: " + temp.ilac.getMiktar());
+            System.out.println(temp.urun.getId() + " - " + temp.urun.getAd() + " | Adet: " + temp.urun.getAdet());
             temp = temp.sonraki;
         }
     }
