@@ -33,8 +33,8 @@ public class Graf {
         }
 
         boolean[] ziyaret = new boolean[dugumSayisi];
-        int[] ebeveyn = new int[dugumSayisi];
-        Arrays.fill(ebeveyn, -1);
+        int[] onceki = new int[dugumSayisi];
+        Arrays.fill(onceki, -1);
 
         Queue<Integer> kuyruk = new LinkedList<>();
         ziyaret[baslangic] = true;
@@ -48,7 +48,7 @@ public class Graf {
             for (int komsu : komsular.get(suan)) {
                 if (!ziyaret[komsu]) {
                     ziyaret[komsu] = true;
-                    ebeveyn[komsu] = suan;
+                    onceki[komsu] = suan;
                     kuyruk.add(komsu);
                 }
             }
@@ -58,7 +58,7 @@ public class Graf {
             return rota;
         }
 
-        for (int adim = hedef; adim != -1; adim = ebeveyn[adim]) {
+        for (int adim = hedef; adim != -1; adim = onceki[adim]) {
             rota.add(adim);
         }
         Collections.reverse(rota);
