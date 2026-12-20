@@ -26,7 +26,15 @@ public class Graf {
         }
     }
 
-    public List<Integer> enKisaYolBFS(int baslangic, int hedef) {
+    public int enKisaYolBFS(int baslangic, int hedef) {
+        List<Integer> rota = enKisaRotaBFS(baslangic, hedef);
+        if (rota.isEmpty()) {
+            return -1; // Yol bulunamadıysa
+        }
+        return rota.size() - 1;
+    }
+
+    public List<Integer> enKisaRotaBFS(int baslangic, int hedef) {
         List<Integer> rota = new ArrayList<>();
         if (baslangic < 0 || baslangic >= dugumSayisi || hedef < 0 || hedef >= dugumSayisi) {
             return rota;
