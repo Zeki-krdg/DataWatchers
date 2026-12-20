@@ -41,6 +41,8 @@ public class Sunucu {
     private static final String DOSYA_ILAC_DETAY = new File(PROJE_KOKU, "data/ilac_detaylari.csv").getPath();
     private static final String DOSYA_DEPO_DETAY = new File(PROJE_KOKU, "data/depo_detaylari.csv").getPath();
     private static final String DOSYA_HAREKET_DETAY = new File(PROJE_KOKU, "data/hareket_detaylari.csv").getPath();
+    private static final String DOSYA_GERI_AL_YIGINI = new File(PROJE_KOKU, "data/geri_al_yigini.csv").getPath();
+    private static final String DOSYA_SIPARIS_KUYRUGU = new File(PROJE_KOKU, "data/siparis_kuyrugu.csv").getPath();
     private static final String DOSYA_HTML = new File(PROJE_KOKU, "web/index.html").getPath();
     private static final String COOKIE_ADI = "dw_token";
     private static final SecureRandom TOKEN_URETICI = new SecureRandom();
@@ -78,6 +80,7 @@ public class Sunucu {
     private Graf depoGrafi;
     private final islem.Stack<StokHareketi> geriAlYigini;
     private final islem.Queue<StokHareketi> siparisKuyrugu;
+    private final Map<StokHareketi, String> siparisHedefEczaneleri;
 
     // Model sınıflarına dokunmadan tutulan yardımcı ecza metadata katmanı
     private final Map<Integer, IlacDetay> ilacDetaylari;
@@ -108,11 +111,13 @@ public class Sunucu {
         this.oturumlar = new HashMap<>();
         this.geriAlYigini = new islem.Stack<>();
         this.siparisKuyrugu = new islem.Queue<>();
+        this.siparisHedefEczaneleri = new IdentityHashMap<>();
         this.ilacDetaylari = new HashMap<>();
         this.depoDetaylari = new HashMap<>();
         this.hareketDetaylari = new HashMap<>();
         verileriYukle();
         kullanicilariYukle();
+        yiginVeKuyrukYukle();
     }
 
     private synchronized void kullanicilariYukle() {
@@ -133,14 +138,16 @@ public class Sunucu {
         urunAVL = new AVL();
         kritikHeap = new Heap();
 
+        int toplamUrunStoku = 0;
         for (Urun u : yuklenenUrunler) {
             urunTablosu.ekle(u.getId(), u);
             urunBST.ekle(u.getAd(), u);
             try {
-                urunAVL.ekleVeyaGuncelle(u.getAd(), u.getFiyat(), u.getAdet());
+                urunAVL.ekleFiyatla(u.getAd(), u.getFiyat(), u.getAdet());
             } catch (IllegalArgumentException ignored) {
             }
             kritikHeap.ekle(u);
+            toplamUrunStoku += u.getAdet();
         }
 
         depolar.clear();
@@ -153,18 +160,116 @@ public class Sunucu {
             depoYonetimi.depoEkle(d);
             toplamKapasite += d.getKapasite();
         }
+        int yuklemeKapasitesi = Math.max(toplamKapasite, toplamUrunStoku);
         for (Urun u : yuklenenUrunler) {
-            depoYonetimi.ilacEkle(u, Math.max(toplamKapasite, Integer.MAX_VALUE / 2));
+            depoYonetimi.ilacEkle(u, yuklemeKapasitesi);
         }
-        depoGrafi = new Graf(depolar.size());
-        for (int i = 0; i < depolar.size() - 1; i++) {
-            depoGrafi.yolEkle(i, i + 1);
-        }
+        depoGrafi = depoAginiKur(depolar.size());
 
         stokHareketleri.clear();
         stokHareketleri.addAll(DosyaYoneticisi.hareketleriYukle(DOSYA_HAREKETLER));
 
         eczaDetaylariYukle();
+    }
+
+    private Graf depoAginiKur(int depoSayisi) {
+        Graf g = new Graf(depoSayisi);
+        for (int i = 0; i < depoSayisi - 1; i++) {
+            g.yolEkle(i, i + 1);
+        }
+        // Bölge depoları arası gerçekçi hub/kısayol bağlantıları (BFS çoklu rota seçimi
+        // için)
+        if (depoSayisi >= 3) {
+            g.yolEkle(0, 2);
+        }
+        if (depoSayisi >= 5) {
+            g.yolEkle(1, 3);
+            g.yolEkle(2, 4);
+        }
+        if (depoSayisi >= 6) {
+            g.yolEkle(2, 5);
+        }
+        return g
+
+    private synchronized void yiginVeKuyrukYukle() {
+        File yiginDosya = new File(DOSYA_GERI_AL_YIGINI);
+        if (yiginDosya.exists()) {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(yiginDosya), StandardCharsets.UTF_8))) {
+                String satir;
+                while ((satir = br.readLine()) != null) {
+                    if (satir.trim().isEmpty() || satir.startsWith("urunId"))
+                        continue;
+                    StokHareketi sh = StokHareketi.fromCSV(satir);
+                    if (sh != null) {
+                        geriAlYigini.push(sh);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        File kuyrukDosya = new File(DOSYA_SIPARIS_KUYRUGU);
+        if (kuyrukDosya.exists()) {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(kuyrukDosya), StandardCharsets.UTF_8))) {
+                String satir;
+                while ((satir = br.readLine()) != null) {
+                    if (satir.trim().isEmpty() || satir.startsWith("urunId"))
+                        continue;
+                    String[] p = satir.split(",", -1);
+                    if (p.length >= 6) {
+                        StokHareketi sh = new StokHareketi(
+                                Integer.parseInt(p[0].trim()),
+                                p[1].trim(),
+                                Integer.parseInt(p[2].trim()),
+                                p[3].trim(),
+                                Integer.parseInt(p[4].trim()),
+                                Integer.parseInt(p[5].trim()));
+                        siparisKuyrugu.enqueue(sh);
+                        if (p.length >= 7 && !p[6].trim().isEmpty()) {
+                            siparisHedefEczaneleri.put(sh, p[6].trim());
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private synchronized void yiginVeKuyrukKaydet() {
+        // Stack'i bozmadan alttan üste doğru kaydet
+        List<StokHareketi> yiginTers = new ArrayList<>();
+        while (!geriAlYigini.isEmpty()) {
+            yiginTers.add(geriAlYigini.pop());
+        }
+        Collections.reverse(yiginTers);
+        for (StokHareketi sh : yiginTers) {
+            geriAlYigini.push(sh);
+        }
+
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(DOSYA_GERI_AL_YIGINI), StandardCharsets.UTF_8))) {
+            bw.write("urunId,tur,miktar,tarih,kaynakDepoId,hedefDepoId");
+            bw.newLine();
+            for (StokHareketi sh : yiginTers) {
+                bw.write(sh.toCSV());
+                bw.newLine();
+            }
+        } catch (Exception ignored) {
+        }
+
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(DOSYA_SIPARIS_KUYRUGU), StandardCharsets.UTF_8))) {
+            bw.write("urunId,tur,miktar,tarih,kaynakDepoId,hedefDepoId,hedefEczane");
+            bw.newLine();
+            for (StokHareketi sh : siparisKuyrugu.hepsiniListele()) {
+                String ecz = csvTemizle(siparisHedefEczaneleri.getOrDefault(sh, ""));
+                bw.write(sh.toCSV() + "," + ecz);
+                bw.newLine();
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private synchronized void verileriKaydet() {
@@ -178,10 +283,12 @@ public class Sunucu {
         ilacDetaylari.clear();
         File ilacDosya = new File(DOSYA_ILAC_DETAY);
         if (ilacDosya.exists()) {
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(ilacDosya), StandardCharsets.UTF_8))) {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(ilacDosya), StandardCharsets.UTF_8))) {
                 String satir;
                 while ((satir = br.readLine()) != null) {
-                    if (satir.trim().isEmpty() || satir.startsWith("urunId")) continue;
+                    if (satir.trim().isEmpty() || satir.startsWith("urunId"))
+                        continue;
                     String[] p = satir.split(",", -1);
                     if (p.length >= 9) {
                         int uid = Integer.parseInt(p[0].trim());
@@ -204,10 +311,12 @@ public class Sunucu {
         depoDetaylari.clear();
         File depoDosya = new File(DOSYA_DEPO_DETAY);
         if (depoDosya.exists()) {
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(depoDosya), StandardCharsets.UTF_8))) {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(depoDosya), StandardCharsets.UTF_8))) {
                 String satir;
                 while ((satir = br.readLine()) != null) {
-                    if (satir.trim().isEmpty() || satir.startsWith("depoId")) continue;
+                    if (satir.trim().isEmpty() || satir.startsWith("depoId"))
+                        continue;
                     String[] p = satir.split(",", -1);
                     if (p.length >= 3) {
                         int did = Integer.parseInt(p[0].trim());
@@ -224,13 +333,16 @@ public class Sunucu {
         hareketDetaylari.clear();
         File hareketDosya = new File(DOSYA_HAREKET_DETAY);
         if (hareketDosya.exists()) {
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(hareketDosya), StandardCharsets.UTF_8))) {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(hareketDosya), StandardCharsets.UTF_8))) {
                 String satir;
                 while ((satir = br.readLine()) != null) {
-                    if (satir.trim().isEmpty() || satir.startsWith("tarih")) continue;
+                    if (satir.trim().isEmpty() || satir.startsWith("tarih"))
+                        continue;
                     String[] p = satir.split(",", -1);
                     if (p.length >= 4) {
-                        hareketDetaylari.put(p[0].trim() + "|" + p[1].trim(), new String[]{p[2].trim(), p[3].trim()});
+                        hareketDetaylari.put(p[0].trim() + "|" + p[1].trim(),
+                                new String[] { p[2].trim(), p[3].trim() });
                     }
                 }
             } catch (Exception ignored) {
@@ -239,12 +351,14 @@ public class Sunucu {
     }
 
     private synchronized void eczaDetaylariKaydet() {
-        try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(DOSYA_ILAC_DETAY), StandardCharsets.UTF_8))) {
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(DOSYA_ILAC_DETAY), StandardCharsets.UTF_8))) {
             bw.write("urunId,barkod,partiNo,skt,etkenMadde,receteTuru,rafKodu,sogukZincir,karantina");
             bw.newLine();
             for (Map.Entry<Integer, IlacDetay> e : ilacDetaylari.entrySet()) {
                 IlacDetay d = e.getValue();
-                bw.write(e.getKey() + "," + csvTemizle(d.barkod) + "," + csvTemizle(d.partiNo) + "," + csvTemizle(d.skt) + ","
+                bw.write(e.getKey() + "," + csvTemizle(d.barkod) + "," + csvTemizle(d.partiNo) + "," + csvTemizle(d.skt)
+                        + ","
                         + csvTemizle(d.etkenMadde) + "," + csvTemizle(d.receteTuru) + "," + csvTemizle(d.rafKodu) + ","
                         + d.sogukZincir + "," + d.karantina);
                 bw.newLine();
@@ -252,7 +366,8 @@ public class Sunucu {
         } catch (Exception ignored) {
         }
 
-        try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(DOSYA_DEPO_DETAY), StandardCharsets.UTF_8))) {
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(DOSYA_DEPO_DETAY), StandardCharsets.UTF_8))) {
             bw.write("depoId,sicaklik,tip");
             bw.newLine();
             for (Map.Entry<Integer, DepoDetay> e : depoDetaylari.entrySet()) {
@@ -263,13 +378,15 @@ public class Sunucu {
         } catch (Exception ignored) {
         }
 
-        try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(DOSYA_HAREKET_DETAY), StandardCharsets.UTF_8))) {
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(DOSYA_HAREKET_DETAY), StandardCharsets.UTF_8))) {
             bw.write("tarih,urunId,islemYapan,hedefEczane");
             bw.newLine();
             for (Map.Entry<String, String[]> e : hareketDetaylari.entrySet()) {
                 String[] keyParts = e.getKey().split("\\|", 2);
                 if (keyParts.length == 2) {
-                    bw.write(keyParts[0] + "," + keyParts[1] + "," + csvTemizle(e.getValue()[0]) + "," + csvTemizle(e.getValue()[1]));
+                    bw.write(keyParts[0] + "," + keyParts[1] + "," + csvTemizle(e.getValue()[0]) + ","
+                            + csvTemizle(e.getValue()[1]));
                     bw.newLine();
                 }
             }
@@ -296,7 +413,8 @@ public class Sunucu {
         server.createContext("/api/stok-hareketi", new StokHareketiHandler());
         server.createContext("/api/hareketler", new HareketlerHandler());
 
-        // Veri Yapıları Entegrasyon Uç Noktaları (Heap, BST, AVL, Siralama, Stack, Queue, Graf)
+        // Veri Yapıları Entegrasyon Uç Noktaları (Heap, BST, AVL, Siralama, Stack,
+        // Queue, Graf)
         server.createContext("/api/kritik-stok", new KritikStokHeapHandler());
         server.createContext("/api/arama", new AramaAgacHandler());
         server.createContext("/api/stack-durum", new StackDurumHandler());
@@ -305,7 +423,8 @@ public class Sunucu {
         server.createContext("/api/siparisler", new SiparisKuyrukHandler());
         server.createContext("/api/depo-rota", new DepoRotaGrafHandler());
 
-        // Ecza Deposu Yapılandırma Uç Noktaları (Karantina/Recall & Soğuk Zincir Sıcaklık)
+        // Ecza Deposu Yapılandırma Uç Noktaları (Karantina/Recall & Soğuk Zincir
+        // Sıcaklık)
         server.createContext("/api/karantina", new KarantinaHandler());
         server.createContext("/api/depo-detay", new DepoDetayHandler());
 
@@ -367,7 +486,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             verileriYukle();
 
@@ -388,16 +508,20 @@ public class Sunucu {
                 }
                 IlacDetay detay = ilacDetaylari.get(u.getId());
                 if (detay != null) {
-                    if (detay.karantina) karantinaSayisi++;
-                    if (detay.sogukZincir) sogukZincirSayisi++;
+                    if (detay.karantina)
+                        karantinaSayisi++;
+                    if (detay.sogukZincir)
+                        sogukZincirSayisi++;
                     Long kalan = sktKalanGun(detay.skt);
-                    if (kalan != null && kalan <= 90) miadYaklasan++;
+                    if (kalan != null && kalan <= 90)
+                        miadYaklasan++;
                 }
             }
 
             String json = String.format(Locale.US,
                     "{\"urunCesidi\":%d,\"toplamStok\":%d,\"toplamDeger\":%.2f,\"kritikSayisi\":%d,\"depoSayisi\":%d,\"miadYaklasan\":%d,\"karantinaSayisi\":%d,\"sogukZincirSayisi\":%d}",
-                    toplamCesit, toplamAdet, toplamDeger, kritikSayisi, depolar.size(), miadYaklasan, karantinaSayisi, sogukZincirSayisi);
+                    toplamCesit, toplamAdet, toplamDeger, kritikSayisi, depolar.size(), miadYaklasan, karantinaSayisi,
+                    sogukZincirSayisi);
 
             cevapGonder(exchange, 200, "application/json; charset=UTF-8", json);
         }
@@ -416,7 +540,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             if ("GET".equalsIgnoreCase(metod)) {
                 verileriYukle();
@@ -453,7 +578,8 @@ public class Sunucu {
                 StringBuilder sb = new StringBuilder("[");
                 for (int i = 0; i < urunler.size(); i++) {
                     sb.append(urunToJson(urunler.get(i)));
-                    if (i < urunler.size() - 1) sb.append(",");
+                    if (i < urunler.size() - 1)
+                        sb.append(",");
                 }
                 sb.append("]");
                 cevapGonder(exchange, 200, "application/json; charset=UTF-8", sb.toString());
@@ -476,6 +602,11 @@ public class Sunucu {
                         throw new IllegalArgumentException("Ürün bilgileri geçersiz veya seçilen depo bulunamadı.");
                     }
                     Urun urun = urunTablosu.bul(id);
+                    int eskiDepoStok = (urun == null) ? 0 : urun.getDepoAdedi(depoId);
+                    int artis = adet - eskiDepoStok;
+                    if (artis > 0) {
+                        kapasiteKontrolEt(depoId, artis);
+                    }
                     if (urun == null) {
                         urun = new Urun(id, ad, kategori, fiyat, adet, kritikSeviye, depoId);
                     } else {
@@ -492,24 +623,33 @@ public class Sunucu {
 
                     // Yardımcı ecza detaylarını kaydet (model/Urun.java değiştirilmeden)
                     IlacDetay detay = ilacDetaylari.getOrDefault(id, new IlacDetay());
-                    if (parametreler.containsKey("barkod")) detay.barkod = csvTemizle(parametreler.get("barkod"));
-                    if (parametreler.containsKey("partiNo")) detay.partiNo = csvTemizle(parametreler.get("partiNo"));
-                    if (parametreler.containsKey("skt")) detay.skt = csvTemizle(parametreler.get("skt"));
-                    if (parametreler.containsKey("etkenMadde")) detay.etkenMadde = csvTemizle(parametreler.get("etkenMadde"));
+                    if (parametreler.containsKey("barkod"))
+                        detay.barkod = csvTemizle(parametreler.get("barkod"));
+                    if (parametreler.containsKey("partiNo"))
+                        detay.partiNo = csvTemizle(parametreler.get("partiNo"));
+                    if (parametreler.containsKey("skt"))
+                        detay.skt = csvTemizle(parametreler.get("skt"));
+                    if (parametreler.containsKey("etkenMadde"))
+                        detay.etkenMadde = csvTemizle(parametreler.get("etkenMadde"));
                     if (parametreler.containsKey("receteTuru")) {
                         String rt = csvTemizle(parametreler.get("receteTuru")).toUpperCase(Locale.ROOT);
                         detay.receteTuru = rt.isEmpty() ? "NORMAL" : rt;
                     }
-                    if (parametreler.containsKey("rafKodu")) detay.rafKodu = csvTemizle(parametreler.get("rafKodu"));
-                    if (parametreler.containsKey("sogukZincir")) detay.sogukZincir = Boolean.parseBoolean(parametreler.get("sogukZincir"));
-                    if (parametreler.containsKey("karantina")) detay.karantina = Boolean.parseBoolean(parametreler.get("karantina"));
+                    if (parametreler.containsKey("rafKodu"))
+                        detay.rafKodu = csvTemizle(parametreler.get("rafKodu"));
+                    if (parametreler.containsKey("sogukZincir"))
+                        detay.sogukZincir = Boolean.parseBoolean(parametreler.get("sogukZincir"));
+                    if (parametreler.containsKey("karantina"))
+                        detay.karantina = Boolean.parseBoolean(parametreler.get("karantina"));
                     ilacDetaylari.put(id, detay);
 
                     verileriKaydet();
 
-                    cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"basarili\":true,\"mesaj\":\"Ürün kaydedildi.\"}");
+                    cevapGonder(exchange, 200, "application/json; charset=UTF-8",
+                            "{\"basarili\":true,\"mesaj\":\"Ürün kaydedildi.\"}");
                 } catch (Exception e) {
-                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                            "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
                 }
             } else if ("DELETE".equalsIgnoreCase(metod)) {
                 verileriYukle();
@@ -522,12 +662,15 @@ public class Sunucu {
                     if (silinen != null) {
                         ilacDetaylari.remove(id);
                         verileriKaydet();
-                        cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"basarili\":true,\"mesaj\":\"Ürün silindi.\"}");
+                        cevapGonder(exchange, 200, "application/json; charset=UTF-8",
+                                "{\"basarili\":true,\"mesaj\":\"Ürün silindi.\"}");
                     } else {
-                        cevapGonder(exchange, 404, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Ürün bulunamadı.\"}");
+                        cevapGonder(exchange, 404, "application/json; charset=UTF-8",
+                                "{\"basarili\":false,\"hata\":\"Ürün bulunamadı.\"}");
                     }
                 } else {
-                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"ID belirtilmedi.\"}");
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                            "{\"basarili\":false,\"hata\":\"ID belirtilmedi.\"}");
                 }
             }
         }
@@ -546,7 +689,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             if ("GET".equalsIgnoreCase(metod)) {
                 verileriYukle();
@@ -555,11 +699,14 @@ public class Sunucu {
                     Depo d = depolar.get(i);
                     DepoDetay dd = depoDetaylari.getOrDefault(d.getId(), varsayilanDepoDetay(d));
                     boolean limitDisi = sicaklikLimitDisiMi(dd);
+                    int mevcutStok = depoMevcutStok(d.getId());
+                    boolean kapasiteAsildi = mevcutStok > d.getKapasite();
                     sb.append(String.format(Locale.US,
-                            "{\"id\":%d,\"ad\":\"%s\",\"kapasite\":%d,\"konum\":\"%s\",\"sicaklik\":%.1f,\"tip\":\"%s\",\"sicaklikUyari\":%b}",
+                            "{\"id\":%d,\"ad\":\"%s\",\"kapasite\":%d,\"konum\":\"%s\",\"sicaklik\":%.1f,\"tip\":\"%s\",\"sicaklikUyari\":%b,\"mevcutStok\":%d,\"kapasiteAsildi\":%b}",
                             d.getId(), escapeJson(d.getAd()), d.getKapasite(), escapeJson(d.getKonum()),
-                            dd.sicaklik, escapeJson(dd.tip), limitDisi));
-                    if (i < depolar.size() - 1) sb.append(",");
+                            dd.sicaklik, escapeJson(dd.tip), limitDisi, mevcutStok, kapasiteAsildi));
+                    if (i < depolar.size() - 1)
+                        sb.append(",");
                 }
                 sb.append("]");
                 cevapGonder(exchange, 200, "application/json; charset=UTF-8", sb.toString());
@@ -587,14 +734,50 @@ public class Sunucu {
                     }
                     if (p.containsKey("sicaklik") || p.containsKey("tip")) {
                         DepoDetay dd = depoDetaylari.getOrDefault(id, new DepoDetay());
-                        if (p.containsKey("tip")) dd.tip = csvTemizle(p.get("tip")).toUpperCase(Locale.ROOT);
-                        if (p.containsKey("sicaklik")) dd.sicaklik = Double.parseDouble(p.get("sicaklik").replace(',', '.'));
+                        if (p.containsKey("tip"))
+                            dd.tip = csvTemizle(p.get("tip")).toUpperCase(Locale.ROOT);
+                        if (p.containsKey("sicaklik"))
+                            dd.sicaklik = Double.parseDouble(p.get("sicaklik").replace(',', '.'));
                         depoDetaylari.put(id, dd);
                     }
                     verileriKaydet();
-                    cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"basarili\":true,\"mesaj\":\"Depo kaydedildi.\"}");
+                    cevapGonder(exchange, 200, "application/json; charset=UTF-8",
+                            "{\"basarili\":true,\"mesaj\":\"Depo kaydedildi.\"}");
                 } catch (Exception e) {
-                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                            "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
+                }
+            } else if ("DELETE".equalsIgnoreCase(metod)) {
+                verileriYukle();
+                Map<String, String> qp = queryParcala(exchange.getRequestURI().getQuery());
+                if (!qp.containsKey("id")) {
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                            "{\"basarili\":false,\"hata\":\"Depo ID belirtilmedi.\"}");
+                    return;
+                }
+                try {
+                    int id = Integer.parseInt(qp.get("id"));
+                    if (!depoVarMi(id)) {
+                        cevapGonder(exchange, 404, "application/json; charset=UTF-8",
+                                "{\"basarili\":false,\"hata\":\"Depo bulunamadı.\"}");
+                        return;
+                    }
+                    int mevcutStok = depoMevcutStok(id);
+                    if (mevcutStok > 0) {
+                        cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                                "{\"basarili\":false,\"hata\":\"Bu depoda hâlâ " + mevcutStok
+                                        + " kutu stok var! Silmeden önce başka depoya transfer edin.\"}");
+                        return;
+                    }
+                    depoYonetimi.depoSil(id);
+                    depolar.removeIf(d -> d.getId() == id);
+                    depoDetaylari.remove(id);
+                    verileriKaydet();
+                    cevapGonder(exchange, 200, "application/json; charset=UTF-8",
+                            "{\"basarili\":true,\"mesaj\":\"Depo silindi ve CSV güncellendi.\"}");
+                } catch (Exception e) {
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                            "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
                 }
             }
         }
@@ -611,7 +794,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
             Kullanici islemYapanKullanici = aktifKullanici(exchange);
 
             if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -626,26 +810,17 @@ public class Sunucu {
 
                     Urun urun = urunTablosu.bul(urunId);
                     if (urun == null) {
-                        cevapGonder(exchange, 404, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Ürün bulunamadı.\"}");
+                        cevapGonder(exchange, 404, "application/json; charset=UTF-8",
+                                "{\"basarili\":false,\"hata\":\"Ürün bulunamadı.\"}");
                         return;
                     }
 
                     // Karantina / Geri Çağırma ve Miadı Dolmuş İlaç Sevk Engeli
-                    IlacDetay ilacDetay = ilacDetaylari.get(urunId);
-                    if (ilacDetay != null && (StokHareketi.TUR_CIKIS.equalsIgnoreCase(tur) || StokHareketi.TUR_TRANSFER.equalsIgnoreCase(tur))) {
-                        if (ilacDetay.karantina) {
-                            cevapGonder(exchange, 400, "application/json; charset=UTF-8",
-                                    "{\"basarili\":false,\"hata\":\"BLOKAJ: Bu ilaç karantina / geri çağırma (Recall) altında olduğu için sevk veya transfer edilemez!\"}");
-                            return;
-                        }
-                        if (StokHareketi.TUR_CIKIS.equalsIgnoreCase(tur)) {
-                            Long kalan = sktKalanGun(ilacDetay.skt);
-                            if (kalan != null && kalan < 0) {
-                                cevapGonder(exchange, 400, "application/json; charset=UTF-8",
-                                        "{\"basarili\":false,\"hata\":\"BLOKAJ: Miadı (SKT) dolmuş ilaç eczaneye sevk edilemez!\"}");
-                                return;
-                            }
-                        }
+                    String blokaj = sevkBlokajHatasi(urunId, tur);
+                    if (blokaj != null) {
+                        cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                                "{\"basarili\":false,\"hata\":\"" + escapeJson(blokaj) + "\"}");
+                        return;
                     }
 
                     int kaynakDepo = Integer.parseInt(p.getOrDefault("kaynakDepoId", String.valueOf(urun.getDepoId())));
@@ -655,11 +830,14 @@ public class Sunucu {
                     int hedefDepo = kaynakDepo;
 
                     if (StokHareketi.TUR_GIRIS.equalsIgnoreCase(tur)) {
+                        kapasiteKontrolEt(kaynakDepo, miktar);
                         urun.setDepoStok(kaynakDepo, urun.getDepoAdedi(kaynakDepo) + miktar);
                     } else if (StokHareketi.TUR_CIKIS.equalsIgnoreCase(tur)) {
                         int mevcutStok = urun.getDepoAdedi(kaynakDepo);
                         if (miktar > mevcutStok) {
-                            cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Yetersiz stok! Seçilen depodaki stok: " + mevcutStok + "\"}");
+                            cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                                    "{\"basarili\":false,\"hata\":\"Yetersiz stok! Seçilen depodaki stok: " + mevcutStok
+                                            + "\"}");
                             return;
                         }
                         urun.setDepoStok(kaynakDepo, mevcutStok - miktar);
@@ -670,9 +848,12 @@ public class Sunucu {
                         }
                         int kaynakStok = urun.getDepoAdedi(kaynakDepo);
                         if (miktar > kaynakStok) {
-                            cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Yetersiz stok! Seçilen kaynak depoda " + kaynakStok + " adet var.\"}");
+                            cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                                    "{\"basarili\":false,\"hata\":\"Yetersiz stok! Seçilen kaynak depoda " + kaynakStok
+                                            + " adet var.\"}");
                             return;
                         }
+                        kapasiteKontrolEt(hedefDepo, miktar);
                         urun.transferEt(kaynakDepo, hedefDepo, miktar);
                     } else {
                         throw new IllegalArgumentException("Geçersiz stok hareketi türü.");
@@ -683,15 +864,18 @@ public class Sunucu {
                     stokHareketleri.add(sh);
                     geriAlYigini.push(sh);
                     String yapanAd = islemYapanKullanici != null ? islemYapanKullanici.getAdSoyad() : "Sistem";
-                    hareketDetaylari.put(sh.getTarih() + "|" + sh.getUrunId(), new String[]{yapanAd, hedefEczane});
+                    hareketDetaylari.put(sh.getTarih() + "|" + sh.getUrunId(), new String[] { yapanAd, hedefEczane });
                     verileriKaydet();
+                    yiginVeKuyrukKaydet();
 
                     String yanit = String.format(Locale.US,
                             "{\"basarili\":true,\"yeniAdet\":%d,\"kaynakDepoAdedi\":%d,\"hedefDepoAdedi\":%d,\"stackBoyut\":%d}",
-                            urun.getAdet(), urun.getDepoAdedi(kaynakDepo), urun.getDepoAdedi(hedefDepo), geriAlYigini.boyut());
+                            urun.getAdet(), urun.getDepoAdedi(kaynakDepo), urun.getDepoAdedi(hedefDepo),
+                            geriAlYigini.boyut());
                     cevapGonder(exchange, 200, "application/json; charset=UTF-8", yanit);
                 } catch (Exception e) {
-                    cevapGonder(exchange, 400, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
+                    cevapGonder(exchange, 400, "application/json; charset=UTF-8",
+                            "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
                 }
             }
         }
@@ -708,7 +892,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             verileriYukle();
 
@@ -718,10 +903,13 @@ public class Sunucu {
                 String[] hDetay = hareketDetaylari.get(sh.getTarih() + "|" + sh.getUrunId());
                 String islemYapan = hDetay != null ? hDetay[0] : "";
                 String hedefEczane = hDetay != null ? hDetay[1] : "";
-                sb.append(String.format("{\"urunId\":%d,\"tur\":\"%s\",\"miktar\":%d,\"tarih\":\"%s\",\"kaynakDepoId\":%d,\"hedefDepoId\":%d,\"islemYapan\":\"%s\",\"hedefEczane\":\"%s\"}",
-                        sh.getUrunId(), escapeJson(sh.getTur()), sh.getMiktar(), escapeJson(sh.getTarih()), sh.getKaynakDepoId(), sh.getHedefDepoId(),
+                sb.append(String.format(
+                        "{\"urunId\":%d,\"tur\":\"%s\",\"miktar\":%d,\"tarih\":\"%s\",\"kaynakDepoId\":%d,\"hedefDepoId\":%d,\"islemYapan\":\"%s\",\"hedefEczane\":\"%s\"}",
+                        sh.getUrunId(), escapeJson(sh.getTur()), sh.getMiktar(), escapeJson(sh.getTarih()),
+                        sh.getKaynakDepoId(), sh.getHedefDepoId(),
                         escapeJson(islemYapan), escapeJson(hedefEczane)));
-                if (i < stokHareketleri.size() - 1) sb.append(",");
+                if (i < stokHareketleri.size() - 1)
+                    sb.append(",");
             }
             sb.append("]");
             cevapGonder(exchange, 200, "application/json; charset=UTF-8", sb.toString());
@@ -734,7 +922,8 @@ public class Sunucu {
     // =========================================================================
 
     /**
-     * Min-Heap (islem.Heap) kullanarak en düşük stoklu ürünleri öncelik sırasıyla döner.
+     * Min-Heap (islem.Heap) kullanarak en düşük stoklu ürünleri öncelik sırasıyla
+     * döner.
      */
     private class KritikStokHeapHandler implements HttpHandler {
         @Override
@@ -744,7 +933,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             verileriYukle();
             List<Urun> sirali = kritikHeap.siraliKopyaAl();
@@ -752,7 +942,8 @@ public class Sunucu {
             int eklenen = 0;
             for (Urun u : sirali) {
                 if (u.isKritikSeviyede()) {
-                    if (eklenen++ > 0) sb.append(",");
+                    if (eklenen++ > 0)
+                        sb.append(",");
                     sb.append(urunToJson(u));
                 }
             }
@@ -764,8 +955,8 @@ public class Sunucu {
     /**
      * BST (ada göre tam arama) ve AVL (fiyat aralığı sorgusu) arama uç noktası.
      * Örnekler:
-     *   GET /api/arama?tip=bst&q=XDsaprail
-     *   GET /api/arama?tip=avl&min=500&max=1000
+     * GET /api/arama?tip=bst&q=XDsaprail
+     * GET /api/arama?tip=avl&min=500&max=1000
      */
     private class AramaAgacHandler implements HttpHandler {
         @Override
@@ -775,7 +966,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             verileriYukle();
             Map<String, String> qp = queryParcala(exchange.getRequestURI().getQuery());
@@ -784,28 +976,33 @@ public class Sunucu {
             try {
                 if ("bst".equalsIgnoreCase(tip)) {
                     String q = qp.getOrDefault("q", "").trim();
-                    Urun bulunan = q.isEmpty() ? null : urunBST.ara(q);
-                    if (bulunan == null) {
-                        cevapGonder(exchange, 200, "application/json; charset=UTF-8",
-                                "{\"yapi\":\"BST\",\"sonuclar\":[]}");
-                    } else {
-                        cevapGonder(exchange, 200, "application/json; charset=UTF-8",
-                                "{\"yapi\":\"BST\",\"sonuclar\":[" + urunToJson(bulunan) + "]}");
+                    List<Urun> bulunanlar = q.isEmpty() ? Collections.emptyList() : urunBST.araHepsi(q);
+                    StringBuilder sb = new StringBuilder("{\"yapi\":\"BST\",\"sonuclar\":[");
+                    for (int i = 0; i < bulunanlar.size(); i++) {
+                        if (i > 0)
+                            sb.append(",");
+                        sb.append(urunToJson(bulunanlar.get(i)));
                     }
+                    sb.append("]}");
+                    cevapGonder(exchange, 200, "application/json; charset=UTF-8", sb.toString());
                 } else {
                     double min = Double.parseDouble(qp.getOrDefault("min", "0").replace(',', '.'));
-                    double max = Double.parseDouble(qp.getOrDefault("max", String.valueOf(Double.MAX_VALUE)).replace(',', '.'));
+                    double max = Double
+                            .parseDouble(qp.getOrDefault("max", String.valueOf(Double.MAX_VALUE)).replace(',', '.'));
                     List<AVL.UrunBilgisi> aralik = urunAVL.fiyatAraligiAra(min, max);
                     List<Urun> eslesenler = new ArrayList<>();
+                    Set<Integer> eklenenIdler = new HashSet<>();
                     for (AVL.UrunBilgisi bilgi : aralik) {
-                        Urun u = urunBST.ara(bilgi.getAd());
-                        if (u != null) {
-                            eslesenler.add(u);
+                        for (Urun u : urunBST.araHepsi(bilgi.getAd())) {
+                            if (Double.compare(u.getFiyat(), bilgi.getFiyat()) == 0 && eklenenIdler.add(u.getId())) {
+                                eslesenler.add(u);
+                            }
                         }
                     }
                     StringBuilder sb = new StringBuilder("{\"yapi\":\"AVL\",\"sonuclar\":[");
                     for (int i = 0; i < eslesenler.size(); i++) {
-                        if (i > 0) sb.append(",");
+                        if (i > 0)
+                            sb.append(",");
                         sb.append(urunToJson(eslesenler.get(i)));
                     }
                     sb.append("]}");
@@ -829,7 +1026,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             StokHareketi son = geriAlYigini.peek();
             if (son == null) {
@@ -857,9 +1055,11 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                cevapGonder(exchange, 405, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"POST bekleniyor.\"}");
+                cevapGonder(exchange, 405, "application/json; charset=UTF-8",
+                        "{\"basarili\":false,\"hata\":\"POST bekleniyor.\"}");
                 return;
             }
 
@@ -870,11 +1070,13 @@ public class Sunucu {
             }
 
             verileriYukle();
-            StokHareketi son = geriAlYigini.pop();
+            StokHareketi son = geriAlYigini.peek();
             Urun urun = urunTablosu.bul(son.getUrunId());
             if (urun == null) {
+                geriAlYigini.pop();
+                yiginVeKuyrukKaydet();
                 cevapGonder(exchange, 404, "application/json; charset=UTF-8",
-                        "{\"basarili\":false,\"hata\":\"İlgili ürün artık mevcut değil.\"}");
+                        "{\"basarili\":false,\"hata\":\"İlgili ürün artık mevcut değil; kayıt yığından temizlendi.\"}");
                 return;
             }
 
@@ -882,7 +1084,6 @@ public class Sunucu {
                 if (StokHareketi.TUR_GIRIS.equalsIgnoreCase(son.getTur())) {
                     int mevcut = urun.getDepoAdedi(son.getKaynakDepoId());
                     if (mevcut < son.getMiktar()) {
-                        geriAlYigini.push(son);
                         throw new IllegalArgumentException("Geri alma için kaynak depoda yeterli stok yok.");
                     }
                     urun.setDepoStok(son.getKaynakDepoId(), mevcut - son.getMiktar());
@@ -893,8 +1094,10 @@ public class Sunucu {
                     urun.transferEt(son.getHedefDepoId(), son.getKaynakDepoId(), son.getMiktar());
                 }
 
+                geriAlYigini.pop();
                 urunTablosu.ekle(urun.getId(), urun);
-                // İlgili kaydı hareket geçmişinden de temizle (sondan arayarak)
+                // İlgili kaydı hareket geçmişinden ve detay tablosundan da temizle (sondan
+                // arayarak)
                 for (int i = stokHareketleri.size() - 1; i >= 0; i--) {
                     StokHareketi h = stokHareketleri.get(i);
                     if (h.getUrunId() == son.getUrunId()
@@ -905,7 +1108,9 @@ public class Sunucu {
                         break;
                     }
                 }
+                hareketDetaylari.remove(son.getTarih() + "|" + son.getUrunId());
                 verileriKaydet();
+                yiginVeKuyrukKaydet();
 
                 String yanit = String.format(
                         "{\"basarili\":true,\"mesaj\":\"Son %s işlemi (%d adet) Stack ile geri alındı.\",\"kalanStack\":%d}",
@@ -919,7 +1124,8 @@ public class Sunucu {
     }
 
     /**
-     * Queue (islem.Queue - FIFO) ile sipariş/talep kuyruğunu listeler ve kuyruğa ekler.
+     * Queue (islem.Queue - FIFO) ile sipariş/talep kuyruğunu listeler ve kuyruğa
+     * ekler.
      */
     private class SiparisKuyrukHandler implements HttpHandler {
         @Override
@@ -930,7 +1136,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             if ("GET".equalsIgnoreCase(metod)) {
                 List<StokHareketi> bekleyen = siparisKuyrugu.hepsiniListele();
@@ -941,7 +1148,8 @@ public class Sunucu {
                             "{\"sira\":%d,\"urunId\":%d,\"tur\":\"%s\",\"miktar\":%d,\"tarih\":\"%s\",\"kaynakDepoId\":%d,\"hedefDepoId\":%d}",
                             i + 1, sh.getUrunId(), escapeJson(sh.getTur()), sh.getMiktar(), escapeJson(sh.getTarih()),
                             sh.getKaynakDepoId(), sh.getHedefDepoId()));
-                    if (i < bekleyen.size() - 1) sb.append(",");
+                    if (i < bekleyen.size() - 1)
+                        sb.append(",");
                 }
                 sb.append("]");
                 cevapGonder(exchange, 200, "application/json; charset=UTF-8", sb.toString());
@@ -966,10 +1174,20 @@ public class Sunucu {
                     if (StokHareketi.TUR_TRANSFER.equals(tur) && kaynakDepo == hedefDepo) {
                         throw new IllegalArgumentException("Transfer için kaynak ve hedef depo farklı olmalıdır.");
                     }
+                    String blokaj = sevkBlokajHatasi(urunId, tur);
+                    if (blokaj != null) {
+                        throw new IllegalArgumentException(blokaj);
+                    }
                     StokHareketi talep = new StokHareketi(urunId, tur, miktar, kaynakDepo, hedefDepo);
+                    String hedefEczane = csvTemizle(p.getOrDefault("hedefEczane", ""));
                     siparisKuyrugu.enqueue(talep);
+                    if (!hedefEczane.isEmpty()) {
+                        siparisHedefEczaneleri.put(talep, hedefEczane);
+                    }
+                    yiginVeKuyrukKaydet();
                     cevapGonder(exchange, 200, "application/json; charset=UTF-8",
-                            "{\"basarili\":true,\"kuyrukBoyutu\":" + siparisKuyrugu.boyut() + ",\"mesaj\":\"Talep FIFO kuyruğuna eklendi.\"}");
+                            "{\"basarili\":true,\"kuyrukBoyutu\":" + siparisKuyrugu.boyut()
+                                    + ",\"mesaj\":\"Talep FIFO kuyruğuna eklendi.\"}");
                 } catch (Exception e) {
                     cevapGonder(exchange, 400, "application/json; charset=UTF-8",
                             "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
@@ -979,7 +1197,8 @@ public class Sunucu {
     }
 
     /**
-     * Queue (FIFO) başındaki en eski siparişi dequeue edip uygular ve Stack'e kaydeder.
+     * Queue (FIFO) başındaki en eski siparişi dequeue edip uygular ve Stack'e
+     * kaydeder.
      */
     private class SiparisIsleHandler implements HttpHandler {
         @Override
@@ -989,9 +1208,11 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                cevapGonder(exchange, 405, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"POST bekleniyor.\"}");
+                cevapGonder(exchange, 405, "application/json; charset=UTF-8",
+                        "{\"basarili\":false,\"hata\":\"POST bekleniyor.\"}");
                 return;
             }
 
@@ -1002,37 +1223,60 @@ public class Sunucu {
             }
 
             verileriYukle();
+            Kullanici islemYapanKullanici = aktifKullanici(exchange);
             StokHareketi talep = siparisKuyrugu.peek();
             Urun urun = urunTablosu.bul(talep.getUrunId());
             if (urun == null) {
                 siparisKuyrugu.dequeue();
+                siparisHedefEczaneleri.remove(talep);
+                yiginVeKuyrukKaydet();
                 cevapGonder(exchange, 404, "application/json; charset=UTF-8",
                         "{\"basarili\":false,\"hata\":\"Siparişteki ürün bulunamadığı için kuyruktan çıkarıldı.\"}");
                 return;
             }
 
             try {
+                // Karantina / Geri Çağırma ve Miadı Dolmuş İlaç Sevk Engeli
+                String blokaj = sevkBlokajHatasi(talep.getUrunId(), talep.getTur());
+                if (blokaj != null) {
+                    throw new IllegalArgumentException(blokaj);
+                }
+
                 if (StokHareketi.TUR_GIRIS.equalsIgnoreCase(talep.getTur())) {
-                    urun.setDepoStok(talep.getKaynakDepoId(), urun.getDepoAdedi(talep.getKaynakDepoId()) + talep.getMiktar());
+                    kapasiteKontrolEt(talep.getKaynakDepoId(), talep.getMiktar());
+                    urun.setDepoStok(talep.getKaynakDepoId(),
+                            urun.getDepoAdedi(talep.getKaynakDepoId()) + talep.getMiktar());
                 } else if (StokHareketi.TUR_CIKIS.equalsIgnoreCase(talep.getTur())) {
                     int mevcut = urun.getDepoAdedi(talep.getKaynakDepoId());
                     if (talep.getMiktar() > mevcut) {
-                        throw new IllegalArgumentException("Yetersiz stok! Mevcut: " + mevcut + ", Talep: " + talep.getMiktar());
+                        throw new IllegalArgumentException(
+                                "Yetersiz stok! Mevcut: " + mevcut + ", Talep: " + talep.getMiktar());
                     }
                     urun.setDepoStok(talep.getKaynakDepoId(), mevcut - talep.getMiktar());
                 } else if (StokHareketi.TUR_TRANSFER.equalsIgnoreCase(talep.getTur())) {
+                    kapasiteKontrolEt(talep.getHedefDepoId(), talep.getMiktar());
                     urun.transferEt(talep.getKaynakDepoId(), talep.getHedefDepoId(), talep.getMiktar());
                 }
 
                 siparisKuyrugu.dequeue();
+                String hedefEczane = siparisHedefEczaneleri.remove(talep);
+                if (hedefEczane == null)
+                    hedefEczane = "";
                 urunTablosu.ekle(urun.getId(), urun);
-                StokHareketi islenen = new StokHareketi(talep.getUrunId(), talep.getTur(), talep.getMiktar(), talep.getKaynakDepoId(), talep.getHedefDepoId());
+                StokHareketi islenen = new StokHareketi(talep.getUrunId(), talep.getTur(), talep.getMiktar(),
+                        talep.getKaynakDepoId(), talep.getHedefDepoId());
                 stokHareketleri.add(islenen);
                 geriAlYigini.push(islenen);
+                String yapanAd = islemYapanKullanici != null ? islemYapanKullanici.getAdSoyad() : "Sistem";
+                hareketDetaylari.put(islenen.getTarih() + "|" + islenen.getUrunId(),
+                        new String[] { yapanAd, hedefEczane });
                 verileriKaydet();
+                yiginVeKuyrukKaydet();
 
                 cevapGonder(exchange, 200, "application/json; charset=UTF-8",
-                        "{\"basarili\":true,\"mesaj\":\"Sıradaki sipariş (" + escapeJson(talep.getTur()) + " - " + talep.getMiktar() + " adet) Queue'dan işlendi.\",\"kalanKuyruk\":" + siparisKuyrugu.boyut() + "}");
+                        "{\"basarili\":true,\"mesaj\":\"Sıradaki sipariş (" + escapeJson(talep.getTur()) + " - "
+                                + talep.getMiktar() + " adet) Queue'dan işlendi.\",\"kalanKuyruk\":"
+                                + siparisKuyrugu.boyut() + "}");
             } catch (Exception e) {
                 cevapGonder(exchange, 400, "application/json; charset=UTF-8",
                         "{\"basarili\":false,\"hata\":\"" + escapeJson(e.getMessage()) + "\"}");
@@ -1041,7 +1285,8 @@ public class Sunucu {
     }
 
     /**
-     * Graf (depo.Graf - BFS) kullanarak iki depo arasındaki en az aktarmalı rotayı hesaplar.
+     * Graf (depo.Graf - BFS) kullanarak iki depo arasındaki en az aktarmalı rotayı
+     * hesaplar.
      */
     private class DepoRotaGrafHandler implements HttpHandler {
         @Override
@@ -1051,7 +1296,8 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
 
             verileriYukle();
             Map<String, String> qp = queryParcala(exchange.getRequestURI().getQuery());
@@ -1069,7 +1315,8 @@ public class Sunucu {
                 StringBuilder rotaJson = new StringBuilder("[");
                 for (int i = 0; i < rotaIndeksleri.size(); i++) {
                     Depo d = depolar.get(rotaIndeksleri.get(i));
-                    if (i > 0) rotaJson.append(",");
+                    if (i > 0)
+                        rotaJson.append(",");
                     rotaJson.append(String.format("{\"id\":%d,\"ad\":\"%s\",\"konum\":\"%s\"}",
                             d.getId(), escapeJson(d.getAd()), escapeJson(d.getKonum())));
                 }
@@ -1106,7 +1353,8 @@ public class Sunucu {
                 return;
             }
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                cevapGonder(exchange, 405, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Yalnızca POST desteklenir.\"}");
+                cevapGonder(exchange, 405, "application/json; charset=UTF-8",
+                        "{\"basarili\":false,\"hata\":\"Yalnızca POST desteklenir.\"}");
                 return;
             }
 
@@ -1159,7 +1407,8 @@ public class Sunucu {
                 return;
             }
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                cevapGonder(exchange, 405, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"Yalnızca POST desteklenir.\"}");
+                cevapGonder(exchange, 405, "application/json; charset=UTF-8",
+                        "{\"basarili\":false,\"hata\":\"Yalnızca POST desteklenir.\"}");
                 return;
             }
 
@@ -1203,7 +1452,8 @@ public class Sunucu {
                 oturumlar.remove(token);
             }
             cookieTemizle(exchange);
-            cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"basarili\":true,\"mesaj\":\"Çıkış yapıldı.\"}");
+            cevapGonder(exchange, 200, "application/json; charset=UTF-8",
+                    "{\"basarili\":true,\"mesaj\":\"Çıkış yapıldı.\"}");
         }
     }
 
@@ -1217,7 +1467,7 @@ public class Sunucu {
             }
             Kullanici k = aktifKullanici(exchange);
             if (k == null) {
-                cevapGonder(exchange, 401, "application/json; charset=UTF-8", "{\"oturumAcik\":false}");
+                cevapGonder(exchange, 200, "application/json; charset=UTF-8", "{\"oturumAcik\":false}");
                 return;
             }
             String yanit = String.format(
@@ -1281,7 +1531,8 @@ public class Sunucu {
 
     /**
      * Karantina / Parti Geri Çağırma (Recall) yönetimi.
-     * POST /api/karantina  {"urunId": 1, "karantina": true} veya {"partiNo": "LOT-2026A", "karantina": true}
+     * POST /api/karantina {"urunId": 1, "karantina": true} veya {"partiNo":
+     * "LOT-2026A", "karantina": true}
      */
     private class KarantinaHandler implements HttpHandler {
         @Override
@@ -1291,9 +1542,11 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                cevapGonder(exchange, 405, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"POST bekleniyor.\"}");
+                cevapGonder(exchange, 405, "application/json; charset=UTF-8",
+                        "{\"basarili\":false,\"hata\":\"POST bekleniyor.\"}");
                 return;
             }
 
@@ -1329,7 +1582,9 @@ public class Sunucu {
             eczaDetaylariKaydet();
             cevapGonder(exchange, 200, "application/json; charset=UTF-8",
                     "{\"basarili\":true,\"etkilenen\":" + etkilenen + ",\"mesaj\":\"" +
-                            (durum ? etkilenen + " ilaç karantinaya/geri çağırmaya alındı." : etkilenen + " ilaç karantinadan çıkarıldı.") + "\"}");
+                            (durum ? etkilenen + " ilaç karantinaya/geri çağırmaya alındı."
+                                    : etkilenen + " ilaç karantinadan çıkarıldı.")
+                            + "\"}");
         }
     }
 
@@ -1344,9 +1599,11 @@ public class Sunucu {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            if (oturumKontrol(exchange) == null) return;
+            if (oturumKontrol(exchange) == null)
+                return;
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                cevapGonder(exchange, 405, "application/json; charset=UTF-8", "{\"basarili\":false,\"hata\":\"POST bekleniyor.\"}");
+                cevapGonder(exchange, 405, "application/json; charset=UTF-8",
+                        "{\"basarili\":false,\"hata\":\"POST bekleniyor.\"}");
                 return;
             }
 
@@ -1358,8 +1615,10 @@ public class Sunucu {
                     throw new IllegalArgumentException("Depo bulunamadı.");
                 }
                 DepoDetay dd = depoDetaylari.getOrDefault(depoId, new DepoDetay());
-                if (p.containsKey("tip")) dd.tip = csvTemizle(p.get("tip")).toUpperCase(Locale.ROOT);
-                if (p.containsKey("sicaklik")) dd.sicaklik = Double.parseDouble(p.get("sicaklik").replace(',', '.'));
+                if (p.containsKey("tip"))
+                    dd.tip = csvTemizle(p.get("tip")).toUpperCase(Locale.ROOT);
+                if (p.containsKey("sicaklik"))
+                    dd.sicaklik = Double.parseDouble(p.get("sicaklik").replace(',', '.'));
                 depoDetaylari.put(depoId, dd);
                 eczaDetaylariKaydet();
                 cevapGonder(exchange, 200, "application/json; charset=UTF-8",
@@ -1392,7 +1651,8 @@ public class Sunucu {
     }
 
     private Long sktKalanGun(String skt) {
-        if (skt == null || skt.trim().isEmpty()) return null;
+        if (skt == null || skt.trim().isEmpty())
+            return null;
         try {
             LocalDate tarih = LocalDate.parse(skt.trim());
             return ChronoUnit.DAYS.between(LocalDate.now(), tarih);
@@ -1419,19 +1679,73 @@ public class Sunucu {
         Long kalanGun = sktKalanGun(d.skt);
         String kalanGunJson = kalanGun == null ? "null" : String.valueOf(kalanGun);
         return String.format(Locale.US,
-                "{\"id\":%d,\"ad\":\"%s\",\"kategori\":\"%s\",\"fiyat\":%.2f,\"adet\":%d,\"kritikSeviye\":%d,\"depoId\":%d,\"depoStoklari\":%s,\"kritik\":%b," +
+                "{\"id\":%d,\"ad\":\"%s\",\"kategori\":\"%s\",\"fiyat\":%.2f,\"adet\":%d,\"kritikSeviye\":%d,\"depoId\":%d,\"depoStoklari\":%s,\"kritik\":%b,"
+                        +
                         "\"barkod\":\"%s\",\"partiNo\":\"%s\",\"skt\":\"%s\",\"sktKalanGun\":%s,\"etkenMadde\":\"%s\",\"receteTuru\":\"%s\",\"rafKodu\":\"%s\",\"sogukZincir\":%b,\"karantina\":%b}",
-                u.getId(), escapeJson(u.getAd()), escapeJson(u.getKategori()), u.getFiyat(), u.getAdet(), u.getKritikSeviye(), u.getDepoId(), stokDagilimi, u.isKritikSeviyede(),
+                u.getId(), escapeJson(u.getAd()), escapeJson(u.getKategori()), u.getFiyat(), u.getAdet(),
+                u.getKritikSeviye(), u.getDepoId(), stokDagilimi, u.isKritikSeviyede(),
                 escapeJson(d.barkod), escapeJson(d.partiNo), escapeJson(d.skt), kalanGunJson, escapeJson(d.etkenMadde),
                 escapeJson(d.receteTuru), escapeJson(d.rafKodu), d.sogukZincir, d.karantina);
     }
 
     private boolean depoVarMi(int depoId) {
-        return depolar.stream().anyMatch(depo -> depo.getId() == depoId);
+        return depoBul(depoId) != null;
+    }
+
+    private Depo depoBul(int depoId) {
+        for (Depo d : depolar) {
+            if (d.getId() == depoId) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    private int depoMevcutStok(int depoId) {
+        int toplam = 0;
+        for (Urun u : urunTablosu.hepsiniAl()) {
+            toplam += u.getDepoAdedi(depoId);
+        }
+        return toplam;
+    }
+
+    private void kapasiteKontrolEt(int depoId, int eklenecekMiktar) {
+        if (eklenecekMiktar <= 0)
+            return;
+        Depo depo = depoBul(depoId);
+        if (depo == null) {
+            throw new IllegalArgumentException("Seçilen depo bulunamadı.");
+        }
+        int mevcut = depoMevcutStok(depoId);
+        if ((long) mevcut + eklenecekMiktar > depo.getKapasite()) {
+            int bosAlan = Math.max(0, depo.getKapasite() - mevcut);
+            throw new IllegalArgumentException(
+                    "Kapasite aşıldı! " + depo.getAd() + " kapasitesi: " + depo.getKapasite()
+                            + ", mevcut stok: " + mevcut + ", kalan boş alan: " + bosAlan + " kutu.");
+        }
+    }
+
+    private String sevkBlokajHatasi(int urunId, String tur) {
+        IlacDetay detay = ilacDetaylari.get(urunId);
+        if (detay == null)
+            return null;
+        if (StokHareketi.TUR_CIKIS.equalsIgnoreCase(tur) || StokHareketi.TUR_TRANSFER.equalsIgnoreCase(tur)) {
+            if (detay.karantina) {
+                return "BLOKAJ: Bu ilaç karantina / geri çağırma (Recall) altında olduğu için sevk veya transfer edilemez!";
+            }
+            if (StokHareketi.TUR_CIKIS.equalsIgnoreCase(tur)) {
+                Long kalan = sktKalanGun(detay.skt);
+                if (kalan != null && kalan < 0) {
+                    return "BLOKAJ: Miadı (SKT) dolmuş ilaç eczaneye sevk edilemez!";
+                }
+            }
+        }
+        return null;
     }
 
     private String csvTemizle(String metin) {
-        if (metin == null) return "";
+        if (metin == null)
+            return "";
         return metin.replace(',', ' ').replace('\r', ' ').replace('\n', ' ').trim();
     }
 
@@ -1454,7 +1768,8 @@ public class Sunucu {
     }
 
     private String istekGovdesiOku(HttpExchange exchange) throws IOException {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
             StringBuilder sb = new StringBuilder();
             String satir;
             while ((satir = reader.readLine()) != null) {
@@ -1465,31 +1780,131 @@ public class Sunucu {
     }
 
     /**
-     * Basit tek seviyeli JSON string ayrıştırıcı (Harici JSON kütüphanesi gerektirmez).
+     * Harici kütüphane olmadan kaçış karakterlerini (tırnak, ters eğik çizgi, satır
+     * sonu, unicode) ve
+     * metin içi virgül/iki noktayı güvenli biçimde ayrıştıran tek seviyeli JSON
+     * nesne okuyucu.
      */
     private Map<String, String> jsonNesnesiParcala(String json) {
         Map<String, String> sonuc = new HashMap<>();
-        if (json == null || json.trim().isEmpty()) return sonuc;
+        if (json == null || json.trim().isEmpty())
+            return sonuc;
 
-        String temiz = json.trim();
-        if (temiz.startsWith("{")) temiz = temiz.substring(1);
-        if (temiz.endsWith("}")) temiz = temiz.substring(0, temiz.length() - 1);
+        String s = json.trim();
+        int len = s.length();
+        int i = 0;
+        if (i < len && s.charAt(i) == '{')
+            i++;
 
-        String[] ciftler = temiz.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
-        for (String cift : ciftler) {
-            String[] kv = cift.split(":(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", 2);
-            if (kv.length == 2) {
-                String anahtar = kv[0].trim().replaceAll("^\"|\"$", "");
-                String deger = kv[1].trim().replaceAll("^\"|\"$", "");
-                sonuc.put(anahtar, deger);
+        while (i < len) {
+            while (i < len && (Character.isWhitespace(s.charAt(i)) || s.charAt(i) == ','))
+                i++;
+            if (i >= len || s.charAt(i) == '}')
+                break;
+
+            String anahtar;
+            if (s.charAt(i) == '"') {
+                int[] nextIdx = new int[1];
+                anahtar = jsonStringOku(s, i, nextIdx);
+                i = nextIdx[0];
+            } else {
+                int bas = i;
+                while (i < len && s.charAt(i) != ':' && s.charAt(i) != '}')
+                    i++;
+                anahtar = s.substring(bas, i).trim();
             }
+
+            while (i < len && Character.isWhitespace(s.charAt(i)))
+                i++;
+            if (i >= len || s.charAt(i) != ':')
+                break;
+            i++; // ':' atla
+            while (i < len && Character.isWhitespace(s.charAt(i)))
+                i++;
+            if (i >= len)
+                break;
+
+            String deger;
+            char c = s.charAt(i);
+            if (c == '"') {
+                int[] nextIdx = new int[1];
+                deger = jsonStringOku(s, i, nextIdx);
+                i = nextIdx[0];
+            } else {
+                int bas = i;
+                while (i < len && s.charAt(i) != ',' && s.charAt(i) != '}')
+                    i++;
+                deger = s.substring(bas, i).trim();
+                if ("null".equals(deger))
+                    deger = "";
+            }
+            sonuc.put(anahtar, deger);
         }
         return sonuc;
     }
 
+    private String jsonStringOku(String s, int baslangic, int[] sonrakiIndex) {
+        StringBuilder sb = new StringBuilder();
+        int i = baslangic + 1; // açılış tırnağını atla
+        int len = s.length();
+        while (i < len) {
+            char c = s.charAt(i++);
+            if (c == '"') {
+                break;
+            }
+            if (c == '\\' && i < len) {
+                char esc = s.charAt(i++);
+                switch (esc) {
+                    case '"':
+                        sb.append('"');
+                        break;
+                    case '\\':
+                        sb.append('\\');
+                        break;
+                    case '/':
+                        sb.append('/');
+                        break;
+                    case 'b':
+                        sb.append('\b');
+                        break;
+                    case 'f':
+                        sb.append('\f');
+                        break;
+                    case 'n':
+                        sb.append('\n');
+                        break;
+                    case 'r':
+                        sb.append('\r');
+                        break;
+                    case 't':
+                        sb.append('\t');
+                        break;
+                    case 'u':
+                        if (i + 4 <= len) {
+                            try {
+                                sb.append((char) Integer.parseInt(s.substring(i, i + 4), 16));
+                                i += 4;
+                            } catch (NumberFormatException ignored) {
+                                sb.append("\\u");
+                            }
+                        }
+                        break;
+                    default:
+                        sb.append(esc);
+                        break;
+                }
+            } else {
+                sb.append(c);
+            }
+        }
+        sonrakiIndex[0] = i;
+        return sb.toString();
+    }
+
     private Map<String, String> queryParcala(String query) {
         Map<String, String> sonuc = new HashMap<>();
-        if (query == null) return sonuc;
+        if (query == null)
+            return sonuc;
         for (String param : query.split("&")) {
             String[] entry = param.split("=");
             if (entry.length > 1) {
@@ -1500,7 +1915,8 @@ public class Sunucu {
     }
 
     private String escapeJson(String s) {
-        if (s == null) return "";
+        if (s == null)
+            return "";
         return s.replace("\\", "\\\\")
                 .replace("\"", "\\\"")
                 .replace("\b", "\\b")

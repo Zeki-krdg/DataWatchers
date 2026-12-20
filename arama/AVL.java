@@ -61,6 +61,20 @@ public class AVL{
         kok = ekle(kok, temizAd, fiyat, miktar);
     }
 
+    // Aynı adlı farklı ID/fiyatlı ürünleri kaybetmeden fiyata göre dengeli ağaca ekler.
+    public void ekleFiyatla(String ad, double fiyat, int miktar) {
+        if (ad == null || ad.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ürün adı boş olamaz.");
+        }
+        if (fiyat < 0 || Double.isNaN(fiyat) || Double.isInfinite(fiyat)) {
+            throw new IllegalArgumentException("Fiyat geçerli ve negatif olmayan bir sayı olmalıdır.");
+        }
+        if (miktar < 0) {
+            throw new IllegalArgumentException("Stok miktarı negatif olamaz.");
+        }
+        kok = ekle(kok, ad.trim(), fiyat, miktar);
+    }
+
     // Ürünü fiyatına göre uygun konuma ekler ve ağacı dengeler.
     private UrunDugumu ekle(UrunDugumu dugum, String ad, double fiyat, int miktar) {
         if (dugum == null) {
