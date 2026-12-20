@@ -42,7 +42,6 @@ Sistem 3 temel katmandan (Layered Architecture) oluşmaktadır:
 
 ---
 
-## 2. Veri Yapısı Katmanı: `veri/HashTable.java`
 
 ### 🎯 Neden Yazıldı?
 * **Problem:** Bir depoda binlerce ürün olduğunda, bir ürünü `id` numarasına göre dizi (`Array`) veya bağlı liste (`LinkedList`) içinde aramak her seferinde tüm elemanları tek tek gezmeyi gerektirir. Bu durum **O(n)** zaman karmaşıklığı yaratır ve sistem büyüdükçe yavaşlar.

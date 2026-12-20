@@ -1,4 +1,4 @@
-# 📦 DataWatchers — Ürün ve Depo Stok Yönetim Sistemi
+# 🏥 EczaDepo Pro — DataWatchers Ecza Deposu Stok Yönetim Sistemi
 
 > **Proje Kodu:** VY-022  
 > **Ders:** Veri Yapıları — Güz 2026  
@@ -7,7 +7,7 @@
 
 ## 📝 Kısa Tanım
 
-Birden fazla depodaki ürünlerin stok giriş/çıkış, transfer, arama, sıralama ve raporlama işlemlerini **temel veri yapıları** kullanarak yöneten konsol tabanlı bir Java uygulamasıdır. Veriler CSV dosyalarında saklanır; tüm veri yapıları (Hash Table, BST, AVL, Stack, Queue, Min-Heap, Graf, Bağlı Liste) ekip tarafından sıfırdan yazılmaktadır.
+Birden fazla ecza deposundaki ilaçların stok giriş/çıkış, atomik transfer, kritik stok uyarısı, arama, sıralama, miad (FEFO), soğuk zincir ve karantina işlemlerini **sıfırdan yazılmış temel veri yapıları** (Hash Table, Bağlı Liste, Stack, Queue, Min-Heap, BST, AVL, Merge Sort ve Graf BFS) kullanarak yöneten saf Java 17+ uygulamasıdır. Hem **ANSI renkli konsol menüsü** hem de yerleşik Java HTTP sunucusu (`web/Sunucu.java`) üzerinden **EczaDepo Pro web arayüzü** aynı CSV dosyalarına canlı bağlı çalışır.
 
 ---
 
@@ -26,13 +26,13 @@ Birden fazla depodaki ürünlerin stok giriş/çıkış, transfer, arama, sıral
 
 | Öğe | Seçim |
 |-----|-------|
-| Dil | Java 17+ |
-| Arayüz | Konsol (CLI) — `Scanner` tabanlı menü |
-| Veri saklama | CSV dosyaları (`data/` klasörü) |
-| Derleme | `javac` (IDE bağımsız) |
-| Sürüm kontrolü | Git + GitHub |
-
-> **Not:** JavaFX veya Swing kullanılmamaktadır; proje tamamen konsol üzerinden çalışır.
+| Dil | Java 17+ (sıfır harici kütüphane) |
+| Konsol Arayüzü | ANSI renkli CLI — `main/Main.java` & `main/Menu.java` |
+| Web Arayüzü | Yerleşik `com.sun.net.httpserver.HttpServer` (`web/Sunucu.java`) + modern panel (`web/index.html`) |
+| Kimlik Doğrulama | 11 haneli TC Kimlik + tuzlanmış SHA-256 parola özeti (`model/Kullanici.java`) + `HttpOnly` çerez |
+| Veri Saklama | UTF-8 CSV dosyaları (`data/` klasörü) |
+| Derleme & Test | `javac` (IDE bağımsız) + sıfır bağımlılıklı birim testleri (`test/`) |
+| Sürüm Kontrolü | Git + GitHub |
 
 ---
 
@@ -58,48 +58,62 @@ Aşağıdaki tablo her işlevi, o işlev için seçilen veri yapısını ve terc
 
 ```
 DataWatchers/
-├── README.md                  # Bu dosya
-├── docs/                      # Dokümantasyon, rapor, sunum
+├── README.md                     # Bu dosya
+├── docs/                         # Kod notları ve tanıtım videoları
 │
-├── src/                       # Kaynak kodlar (paketlere göre)
-│   ├── model/                 # Varlık (entity) sınıfları
-│   │   ├── Urun.java
-│   │   ├── Depo.java
-│   │   └── StokHareketi.java
-│   │
-│   ├── veri/                  # Veri erişim katmanı
-│   │   ├── HashTable.java
-│   │   └── DosyaYoneticisi.java
-│   │
-│   ├── depo/                  # Depo yönetim katmanı
-│   │   ├── DepoYonetimi.java
-│   │   └── Graf.java
-│   │
-│   ├── islem/                 # Stok işlem katmanı
-│   │   ├── Stack.java
-│   │   ├── Queue.java
-│   │   └── Heap.java
-│   │
-│   ├── arama/                 # Arama & sıralama katmanı
-│   │   ├── BST.java
-│   │   ├── AVL.java
-│   │   └── Siralama.java
-│   │
-│   └── main/                  # Uygulama giriş noktası
-│       ├── Main.java
-│       └── Menu.java
+├── model/                        # Varlık (entity) sınıfları
+│   ├── Urun.java
+│   ├── Depo.java
+│   ├── StokHareketi.java
+│   └── Kullanici.java
 │
-├── test/                      # Birim testleri
+├── veri/                         # Veri erişim katmanı
+│   ├── HashTable.java            # O(1) Separate Chaining & Rehash
+│   └── DosyaYoneticisi.java      # UTF-8 CSV kalıcılık katmanı
+│
+├── depo/                         # Depo yönetim katmanı
+│   ├── DepoYonetimi.java         # Tek yönlü bağlı liste ile depo ürünleri
+│   └── Graf.java                 # Komşuluk listesi & BFS en kısa rota
+│
+├── islem/                        # Stok işlem katmanı
+│   ├── Stack.java                # LIFO geri alma (Undo)
+│   ├── Queue.java                # FIFO sipariş kuyruğu
+│   └── Heap.java                 # Min-Heap kritik stok önceliklendirme
+│
+├── arama/                        # Arama & sıralama katmanı
+│   ├── BST.java                  # İkili arama ağacı (ada göre)
+│   ├── AVL.java                  # Dengeli ağaç (fiyat aralığı)
+│   └── Siralama.java             # Kararlı Merge Sort (fiyata göre)
+│
+├── main/                         # Konsol uygulaması
+│   ├── Main.java
+│   ├── Menu.java
+│   └── Renk.java
+│
+├── web/                          # Yerleşik HTTP sunucusu ve EczaDepo Pro arayüzü
+│   ├── Sunucu.java
+│   └── index.html
+│
+├── test/                         # Birim testleri (sıfır harici bağımlılık)
 │   ├── HashTableTest.java
 │   ├── StackTest.java
 │   ├── QueueTest.java
 │   ├── HeapTest.java
 │   ├── BSTTest.java
-│   └── GrafTest.java
+│   ├── GrafTest.java
+│   ├── AVLVeSistemTest.java
+│   └── TumTestleriCalistir.java
 │
-└── data/                      # CSV veri dosyaları
+└── data/                         # CSV veri ve kalıcılık dosyaları
     ├── urunler.csv
-    └── depolar.csv
+    ├── depolar.csv
+    ├── stok_hareketleri.csv
+    ├── kullanicilar.csv
+    ├── ilac_detaylari.csv
+    ├── depo_detaylari.csv
+    ├── hareket_detaylari.csv
+    ├── geri_al_yigini.csv
+    └── siparis_kuyrugu.csv
 ```
 
 ---
@@ -268,57 +282,56 @@ classDiagram
 
 ## 📋 İş Bölümü (Görev Dağılımı)
 
-### 1️⃣ Muhammed Zeki Karadağ — Çekirdek Model & Veri Katmanı *(Ekip Koordinatörü)*
+### 1️⃣ Muhammed Zeki Karadağ — Çekirdek Model, Veri Katmanı & Arayüz *(Ekip Koordinatörü)*
 
 | Görev | Dosya(lar) | Durum |
 |-------|-----------|-------|
-| `Urun` sınıfını yazmak | `model/Urun.java` | ✅ Tamamlandı |
-| `Depo` sınıfını yazmak | `model/Depo.java` | ✅ Tamamlandı |
-| `StokHareketi` sınıfını yazmak | `model/StokHareketi.java` | ✅ Tamamlandı |
-| Ürünler için **Hash Table** yazmak | `veri/HashTable.java` | 🔲 Yapılacak |
-| CSV dosyasına kaydetme / yükleme | `veri/DosyaYoneticisi.java` | 🔲 Yapılacak |
+| `Urun`, `Depo`, `StokHareketi`, `Kullanici` sınıfları | `model/*.java` | ✅ Tamamlandı |
+| Ürünler için **Hash Table** (Separate Chaining + Rehash) | `veri/HashTable.java` | ✅ Tamamlandı |
+| UTF-8 CSV kaydetme / yükleme katmanı | `veri/DosyaYoneticisi.java` | ✅ Tamamlandı |
+| Konsol menüsü & EczaDepo Pro Web Sunucusu / Arayüzü | `main/*`, `web/*` | ✅ Tamamlandı |
 | Git deposunu kurmak, ortak arayüzleri belirlemek | — | ✅ Tamamlandı |
 
-### 2️⃣ Avaşin Adar Bayram — Depo Yönetimi, Menü Arayüzü, Test & Dokümantasyon
+### 2️⃣ Avaşin Adar Bayram — Depo Yönetimi, Test & Dokümantasyon
 
 | Görev | Dosya(lar) | Durum |
 |-------|-----------|-------|
-| Depo ekleme / silme işlemleri | `depo/DepoYonetimi.java` | 🔲 Yapılacak |
-| Depodaki ürünleri **bağlı listeyle** tutma | `depo/DepoYonetimi.java` | 🔲 Yapılacak |
-| Depolar arası transfer *(opsiyonel: Graf)* | `depo/Graf.java` | 🔲 Yapılacak |
-| Konsol menüsü (ana program) | `main/Menu.java`, `main/Main.java` | 🔲 Yapılacak |
-| Test senaryoları yazma | `test/*.java` | 🔲 Yapılacak |
-| Rapor ve sunum hazırlamak | `docs/` | 🔲 Yapılacak |
+| Depo ekleme / silme & **bağlı liste** ile ürün tutma | `depo/DepoYonetimi.java` | ✅ Tamamlandı |
+| Depolar arası en kısa rota (**Graf & BFS**) | `depo/Graf.java` | ✅ Tamamlandı |
+| Birim testleri | `test/*.java` | ✅ Tamamlandı |
+| Dokümantasyon & sunum materyalleri | `docs/` | ✅ Tamamlandı |
 
 ### 3️⃣ Muzaffer Kalay — Stok İşlemleri (Stack, Queue, Heap)
 
 | Görev | Dosya(lar) | Durum |
 |-------|-----------|-------|
-| Stok giriş / çıkış işlemleri | `islem/` | 🔲 Yapılacak |
-| **Stack** ile geri alma (undo) | `islem/Stack.java` | 🔲 Yapılacak |
-| **Queue** ile sipariş işleme | `islem/Queue.java` | 🔲 Yapılacak |
-| **Min-Heap** ile kritik stok uyarısı | `islem/Heap.java` | 🔲 Yapılacak |
+| **Stack** (LIFO) ile stok işlemi geri alma (undo) | `islem/Stack.java` | ✅ Tamamlandı |
+| **Queue** (FIFO) ile sipariş kuyruğu işleme | `islem/Queue.java` | ✅ Tamamlandı |
+| **Min-Heap** ile kritik stok önceliklendirme | `islem/Heap.java` | ✅ Tamamlandı |
 
 ### 4️⃣ Fırat Yağan — Arama, Sıralama & Raporlama
 
 | Görev | Dosya(lar) | Durum |
 |-------|-----------|-------|
-| Ürünleri ada göre tutan **BST** | `arama/BST.java` | 🔲 Yapılacak |
-| Ürünleri fiyata göre tutan **AVL** | `arama/AVL.java` | 🔲 Yapılacak |
-| Sıralama algoritmaları (Merge Sort / Quick Sort) | `arama/Siralama.java` | 🔲 Yapılacak |
-| Rapor: fiyata göre sıralı liste | `arama/Siralama.java` | 🔲 Yapılacak |
-| Rapor: fiyat aralığı sorgusu | `arama/BST.java` veya `AVL.java` | 🔲 Yapılacak |
-| Rapor: kategoriye göre filtreleme | `arama/` | 🔲 Yapılacak |
+| Ürünleri ada göre tutan **BST** | `arama/BST.java` | ✅ Tamamlandı |
+| Ürünleri fiyata göre dengeleyen **AVL** ağacı | `arama/AVL.java` | ✅ Tamamlandı |
+| Kararlı **Merge Sort** fiyat sıralaması | `arama/Siralama.java` | ✅ Tamamlandı |
 
 ---
 
-## ▶️ Derleme ve Çalıştırma
+## ▶️ Derleme, Çalıştırma ve Test
 
-```bash
-# Tüm kaynak dosyaları derle
-javac -d out src/**/*.java
+```powershell
+# Tüm kaynak ve test dosyalarını derle
+javac -encoding UTF-8 -d out model/*.java veri/*.java depo/*.java islem/*.java arama/*.java main/*.java web/*.java test/*.java
 
-# Uygulamayı çalıştır
+# 1) Tüm birim testlerini çalıştır
+java -cp out test.TumTestleriCalistir
+
+# 2) Web arayüzünü başlat (Tarayıcı: http://localhost:8080)
+java -cp out web.Sunucu
+
+# 3) Konsol menüsünü çalıştır
 java -cp out main.Main
 ```
 
@@ -329,12 +342,11 @@ java -cp out main.Main
 ### `data/urunler.csv`
 ```
 id,ad,kategori,fiyat,adet,kritikSeviye,depoId,depoStoklari
-101,Laptop,Elektronik,25000.0,15,5,1,1:10|2:5
-102,Kablosuz Mouse,Elektronik,450.0,3,10,1,1:3
-...
+1,XDsaprail,ilaç,754.9,21000,2000,2,2:21000
+2,XDdesport,ilaç,980.0,35000,3000,1,1:35000
 ```
 
-`adet` toplam stok miktarıdır. `depoStoklari` alanı `depoId:miktar` çiftlerini `|` ile ayırarak her depodaki miktarı saklar. Eski, yedi sütunlu ürün kayıtları da okunur ve ilk kayıtta bulunan depo/miktar dağılımı olarak kabul edilir. Web arayüzü ve konsol aynı CSV dosyalarını kullanır; konsol menüleri dosyaları yeniden okuyarak tarayıcıdan yapılan güncellemeleri gösterir.
+`adet` toplam stok miktarıdır. `depoStoklari` alanı `depoId:miktar` çiftlerini `|` ile ayırarak her depodaki miktarı saklar. Web arayüzü ve konsol aynı CSV dosyalarını kullanır; ek olarak `data/ilac_detaylari.csv`, `data/depo_detaylari.csv`, `data/hareket_detaylari.csv`, `data/kullanicilar.csv`, `data/geri_al_yigini.csv` ve `data/siparis_kuyrugu.csv` dosyalarıyla tam kalıcılık sağlanır.
 
 ### `data/depolar.csv`
 ```

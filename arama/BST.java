@@ -35,9 +35,12 @@ public class BST<T> {
             dugum.sol = ekle(dugum.sol, ad, urun);
         } else if (sonuc > 0) {
             dugum.sag = ekle(dugum.sag, ad, urun);
-        } else {
-            // Aynı adda ürün eklenirse bu sürümde eski ürün değiştirilir.
+        } else if (dugum.urun != null && dugum.urun.equals(urun)) {
+            // Aynı ürün güncellenirse düğümdeki referansı yenile.
             dugum.urun = urun;
+        } else {
+            // Aynı ada sahip farklı ID'li ürün kaybolmasın diye sağ alt ağaca eklenir.
+            dugum.sag = ekle(dugum.sag, ad, urun);
         }
 
         return dugum;
@@ -60,6 +63,28 @@ public class BST<T> {
         }
 
         return null;
+    }
+
+    // Aynı ada sahip tüm ürünleri liste halinde döndürür.
+    public List<T> araHepsi(String ad) {
+        List<T> sonuclar = new ArrayList<>();
+        araHepsi(kok, ad, sonuclar);
+        return sonuclar;
+    }
+
+    private void araHepsi(Dugum dugum, String ad, List<T> sonuclar) {
+        if (dugum == null || ad == null) {
+            return;
+        }
+        int sonuc = ad.compareToIgnoreCase(dugum.ad);
+        if (sonuc < 0) {
+            araHepsi(dugum.sol, ad, sonuclar);
+        } else if (sonuc > 0) {
+            araHepsi(dugum.sag, ad, sonuclar);
+        } else {
+            sonuclar.add(dugum.urun);
+            araHepsi(dugum.sag, ad, sonuclar);
+        }
     }
 
     // Ürünleri ada göre sıralı liste halinde verir.

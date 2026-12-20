@@ -1,6 +1,7 @@
 package veri;
 
 import model.Depo;
+import model.Kullanici;
 import model.StokHareketi;
 import model.Urun;
 
@@ -193,6 +194,58 @@ public class DosyaYoneticisi {
             }
         } catch (Exception e) {
             throw new IllegalStateException("Stok hareketleri kaydedilemedi: " + e.getMessage(), e);
+        }
+    }
+
+    // =========================================================================
+    // Kullanıcı CSV İşlemleri
+    // =========================================================================
+
+    public static List<Kullanici> kullanicilariYukle(String dosyaYolu) {
+        List<Kullanici> liste = new ArrayList<>();
+        File dosya = new File(dosyaYolu);
+        if (!dosya.exists()) {
+            return liste;
+        }
+
+        try (BufferedReader br = new BufferedReader(
+                new InputStreamReader(new FileInputStream(dosya), StandardCharsets.UTF_8))) {
+            String satir;
+            while ((satir = br.readLine()) != null) {
+                if (satir.trim().isEmpty()) {
+                    continue;
+                }
+                Kullanici k = Kullanici.fromCSV(satir);
+                if (k != null) {
+                    liste.add(k);
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Kullanıcılar yüklenirken hata oluştu: " + e.getMessage());
+        }
+        return liste;
+    }
+
+    public static void kullanicilariKaydet(List<Kullanici> kullanicilar, String dosyaYolu) {
+        File dosya = new File(dosyaYolu);
+        File ustKlasor = dosya.getParentFile();
+        if (ustKlasor != null && !ustKlasor.exists()) {
+            ustKlasor.mkdirs();
+        }
+
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(dosya), StandardCharsets.UTF_8))) {
+            bw.write("tcKimlik,adSoyad,sifreHash,kayitTarihi");
+            bw.newLine();
+
+            if (kullanicilar != null) {
+                for (Kullanici k : kullanicilar) {
+                    bw.write(k.toCSV());
+                    bw.newLine();
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Kullanıcılar kaydedilemedi: " + e.getMessage(), e);
         }
     }
 }

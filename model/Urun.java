@@ -109,10 +109,51 @@ public class Urun implements Comparable<Urun> {
         }
         if (miktar == 0) {
             depoStoklari.remove(depoId);
+            if (this.depoId == depoId && !depoStoklari.isEmpty()) {
+                this.depoId = depoStoklari.keySet().iterator().next();
+            }
         } else {
             depoStoklari.put(depoId, miktar);
+            if (this.depoId <= 0 || !depoStoklari.containsKey(this.depoId)) {
+                this.depoId = depoId;
+            }
         }
         adet = getAdet();
+    }
+
+    /**
+     * Belirtilen miktarda ürünü kaynak depodan hedef depoya aktarır.
+     * Hem kaynak hem hedef depo stoklarını ve ana depoId alanını tutarlı biçimde günceller.
+     */
+    public void transferEt(int kaynakDepoId, int hedefDepoId, int miktar) {
+        if (kaynakDepoId <= 0 || hedefDepoId <= 0) {
+            throw new IllegalArgumentException("Kaynak ve hedef depo ID pozitif olmalıdır.");
+        }
+        if (kaynakDepoId == hedefDepoId) {
+            throw new IllegalArgumentException("Kaynak ve hedef depo aynı olamaz.");
+        }
+        if (miktar <= 0) {
+            throw new IllegalArgumentException("Transfer miktarı pozitif olmalıdır.");
+        }
+        int kaynakStok = getDepoAdedi(kaynakDepoId);
+        if (miktar > kaynakStok) {
+            throw new IllegalArgumentException("Yetersiz stok! Kaynak depoda " + kaynakStok + " adet var.");
+        }
+
+        int kalanKaynak = kaynakStok - miktar;
+        int yeniHedef = getDepoAdedi(hedefDepoId) + miktar;
+
+        if (kalanKaynak == 0) {
+            depoStoklari.remove(kaynakDepoId);
+        } else {
+            depoStoklari.put(kaynakDepoId, kalanKaynak);
+        }
+        depoStoklari.put(hedefDepoId, yeniHedef);
+
+        if (this.depoId <= 0 || !depoStoklari.containsKey(this.depoId)) {
+            this.depoId = hedefDepoId;
+        }
+        this.adet = getAdet();
     }
 
     public Map<Integer, Integer> getDepoStoklari() {

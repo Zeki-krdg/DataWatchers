@@ -1,17 +1,29 @@
 package main;
 
+import arama.AVL;
+import arama.BST;
+import arama.Siralama;
+import depo.DepoYonetimi;
+import depo.Graf;
+import islem.Heap;
 import model.Depo;
 import model.StokHareketi;
 import model.Urun;
 import veri.DosyaYoneticisi;
 import veri.HashTable;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * DataWatchers Sistemi - Konsol Menü Arayüzü.
@@ -20,20 +32,49 @@ import java.util.Scanner;
 public class Menu {
 
     // Veri Dosyaları Yolları
-    private static final String DOSYA_URUNLER = "data/urunler.csv";
-    private static final String DOSYA_DEPOLAR = "data/depolar.csv";
-    private static final String DOSYA_HAREKETLER = "data/stok_hareketleri.csv";
+    private static final File PROJE_KOKU = kokDizinBul();
+    private static final String DOSYA_URUNLER = new File(PROJE_KOKU, "data/urunler.csv").getPath();
+    private static final String DOSYA_DEPOLAR = new File(PROJE_KOKU, "data/depolar.csv").getPath();
+    private static final String DOSYA_HAREKETLER = new File(PROJE_KOKU, "data/stok_hareketleri.csv").getPath();
+
+    private static File kokDizinBul() {
+        File cwd = new File(".").getAbsoluteFile();
+        if (new File(cwd, "data").isDirectory()) {
+            return cwd;
+        }
+        try {
+            File codeLocation = new File(Menu.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File dir = codeLocation.isFile() ? codeLocation.getParentFile() : codeLocation;
+            for (int i = 0; i < 4 && dir != null; i++) {
+                if (new File(dir, "data").isDirectory()) {
+                    return dir;
+                }
+                dir = dir.getParentFile();
+            }
+        } catch (Exception ignored) {
+        }
+        return cwd;
+    }
 
     private final Scanner scanner;
     private final HashTable urunTablosu;
     private final List<Depo> depolar;
     private final List<StokHareketi> stokHareketleri;
+    private BST<Urun> urunBST;
+    private AVL urunAVL;
+    private Heap kritikHeap;
+    private DepoYonetimi depoYonetimi;
+    private Graf depoGrafi;
+    private final islem.Stack<StokHareketi> geriAlYigini;
+    private final islem.Queue<StokHareketi> siparisKuyrugu;
 
     public Menu() {
         this.scanner = new Scanner(System.in, StandardCharsets.UTF_8);
         this.urunTablosu = new HashTable();
         this.depolar = new ArrayList<>();
         this.stokHareketleri = new ArrayList<>();
+        this.geriAlYigini = new islem.Stack<>();
+        this.siparisKuyrugu = new islem.Queue<>();
     }
 
     // =========================================================================
@@ -76,15 +117,57 @@ public class Menu {
     private void verileriYukle() {
         List<Urun> yuklenenUrunler = DosyaYoneticisi.urunleriYukle(DOSYA_URUNLER);
         urunTablosu.temizle();
+        urunBST = new BST<>();
+        urunAVL = new AVL();
+        kritikHeap = new Heap();
+        int toplamUrunStoku = 0;
         for (Urun u : yuklenenUrunler) {
             urunTablosu.ekle(u.getId(), u);
+            urunBST.ekle(u.getAd(), u);
+            try {
+                urunAVL.ekleFiyatla(u.getAd(), u.getFiyat(), u.getAdet());
+            } catch (IllegalArgumentException ignored) {
+            }
+            kritikHeap.ekle(u);
+            toplamUrunStoku += u.getAdet();
         }
 
         depolar.clear();
         depolar.addAll(DosyaYoneticisi.depolariYukle(DOSYA_DEPOLAR));
 
+        depoYonetimi = new DepoYonetimi();
+        int toplamKapasite = 0;
+        for (Depo d : depolar) {
+            depoYonetimi.depoEkle(d);
+            toplamKapasite += d.getKapasite();
+        }
+        int yuklemeKapasitesi = Math.max(toplamKapasite, toplamUrunStoku);
+        for (Urun u : yuklenenUrunler) {
+            depoYonetimi.ilacEkle(u, yuklemeKapasitesi);
+        }
+
+        depoGrafi = depoAginiKur(depolar.size());
+
         stokHareketleri.clear();
         stokHareketleri.addAll(DosyaYoneticisi.hareketleriYukle(DOSYA_HAREKETLER));
+    }
+
+    private Graf depoAginiKur(int depoSayisi) {
+        Graf g = new Graf(depoSayisi);
+        for (int i = 0; i < depoSayisi - 1; i++) {
+            g.yolEkle(i, i + 1);
+        }
+        if (depoSayisi >= 3) {
+            g.yolEkle(0, 2);
+        }
+        if (depoSayisi >= 5) {
+            g.yolEkle(1, 3);
+            g.yolEkle(2, 4);
+        }
+        if (depoSayisi >= 6) {
+            g.yolEkle(2, 5);
+        }
+        return g;
     }
 
     private void verileriKaydet() {
@@ -103,8 +186,8 @@ public class Menu {
         long kritikSayisi = urunTablosu.hepsiniAl().stream().filter(Urun::isKritikSeviyede).count();
 
         System.out.println(Renk.PARLAK_CYAN + "  ╔══════════════════════════════════════════════════════════════════╗" + Renk.SIFIRLA);
-        System.out.println(Renk.PARLAK_CYAN + "  ║" + Renk.PARLAK_BEYAZ + "                  📦 DataWatchers  v1.0                           " + Renk.PARLAK_CYAN + "║" + Renk.SIFIRLA);
-        System.out.println(Renk.PARLAK_CYAN + "  ║" + Renk.CYAN + "          Ürün ve Depo Stok Yönetim Sistemi                       " + Renk.PARLAK_CYAN + "║" + Renk.SIFIRLA);
+        System.out.println(Renk.PARLAK_CYAN + "  ║" + Renk.PARLAK_BEYAZ + "              🏥 EczaDepo Pro  (DataWatchers)                     " + Renk.PARLAK_CYAN + "║" + Renk.SIFIRLA);
+        System.out.println(Renk.PARLAK_CYAN + "  ║" + Renk.CYAN + "          Ecza Deposu İlaç & Stok Yönetim Sistemi                 " + Renk.PARLAK_CYAN + "║" + Renk.SIFIRLA);
         System.out.println(Renk.PARLAK_CYAN + "  ╚══════════════════════════════════════════════════════════════════╝" + Renk.SIFIRLA);
         System.out.println("   " + Renk.SILIK + "Durum: " + Renk.SIFIRLA +
                 Renk.PARLAK_BEYAZ + depoSayisi + " Depo" + Renk.SIFIRLA + "  │  " +
@@ -199,8 +282,8 @@ public class Menu {
             return;
         }
 
-        String ad = stringOku("  Ürün Adı: ");
-        String kategori = stringOku("  Kategori: ");
+        String ad = csvTemizle(stringOku("  Ürün Adı: "));
+        String kategori = csvTemizle(stringOku("  Kategori: "));
         double fiyat = doubleOku("  Fiyat (₺): ", 0.0);
         int adet = intOku("  Mevcut Stok Adedi: ", 0, 100000);
         int kritikSeviye = intOku("  Kritik Stok Seviyesi: ", 0, 10000);
@@ -209,6 +292,10 @@ public class Menu {
         int depoId = intOku("  Bağlı Olduğu Depo ID: ", 1, 9999);
         if (depolar.stream().noneMatch(depo -> depo.getId() == depoId)) {
             hata("Depo bulunamadı.");
+            bekle();
+            return;
+        }
+        if (!kapasiteUygunMu(depoId, adet)) {
             bekle();
             return;
         }
@@ -241,8 +328,8 @@ public class Menu {
         System.out.println(Renk.SILIK + "  (Değiştirmek istemediğiniz alanları boş bırakabilirsiniz/enter'a basınız)" + Renk.SIFIRLA);
         System.out.println();
 
-        String yeniAd = stringIstegeBagliOku("  Yeni Ad [" + urun.getAd() + "]: ", urun.getAd());
-        String yeniKat = stringIstegeBagliOku("  Yeni Kategori [" + urun.getKategori() + "]: ", urun.getKategori());
+        String yeniAd = csvTemizle(stringIstegeBagliOku("  Yeni Ad [" + urun.getAd() + "]: ", urun.getAd()));
+        String yeniKat = csvTemizle(stringIstegeBagliOku("  Yeni Kategori [" + urun.getKategori() + "]: ", urun.getKategori()));
         double yeniFiyat = doubleIstegeBagliOku("  Yeni Fiyat [" + urun.getFiyat() + "]: ", urun.getFiyat());
         int yeniKritik = intIstegeBagliOku("  Yeni Kritik Seviye [" + urun.getKritikSeviye() + "]: ", urun.getKritikSeviye());
         int yeniDepo = intIstegeBagliOku("  Yeni Depo ID [" + urun.getDepoId() + "]: ", urun.getDepoId());
@@ -253,6 +340,10 @@ public class Menu {
         }
         int mevcutDepoAdedi = urun.getDepoAdedi(yeniDepo);
         int yeniAdet = intIstegeBagliOku("  Depo #" + yeniDepo + " Yeni Stok Adedi [" + mevcutDepoAdedi + "]: ", mevcutDepoAdedi);
+        if (yeniAdet > mevcutDepoAdedi && !kapasiteUygunMu(yeniDepo, yeniAdet - mevcutDepoAdedi)) {
+            bekle();
+            return;
+        }
 
         urun.setAd(yeniAd);
         urun.setKategori(yeniKat);
@@ -322,19 +413,23 @@ public class Menu {
         while (devam) {
             temizle();
             altMenuBasligi("STOK HAREKETLERİ");
-            altMenuSatir("1", "Stok Girişi Yap", "Depoya ürün ekleme");
-            altMenuSatir("2", "Stok Çıkışı Yap", "Depodan ürün düşme");
+            altMenuSatir("1", "Stok Girişi Yap", "Depoya ilaç ekleme");
+            altMenuSatir("2", "Stok Çıkışı Yap", "Depodan ilaç düşme");
             altMenuSatir("3", "Depolar Arası Transfer", "Bir depodan diğerine aktarma");
             altMenuSatir("4", "Hareket Geçmişini Listele", "Tüm geçmiş stok hareketleri");
+            altMenuSatir("5", "Son İşlemi Geri Al", "Stack (LIFO) Undo (" + geriAlYigini.boyut() + ")");
+            altMenuSatir("6", "Sipariş Kuyruğu (FIFO)", "Queue Ekle/İşle (" + siparisKuyrugu.boyut() + ")");
             altMenuBitir();
 
-            int secim = intOku("  Seçiminiz: ", 0, 4);
+            int secim = intOku("  Seçiminiz: ", 0, 6);
             verileriYukle();
             switch (secim) {
                 case 1 -> stokGirisEkrani();
                 case 2 -> stokCikisEkrani();
                 case 3 -> stokTransferEkrani();
                 case 4 -> stokHareketleriListeleEkrani();
+                case 5 -> sonStokIsleminiGeriAlEkrani();
+                case 6 -> siparisKuyruguEkrani();
                 case 0 -> devam = false;
             }
         }
@@ -353,19 +448,31 @@ public class Menu {
             return;
         }
 
-        int kaynakDepo = urun.getDepoId();
+        int varsayilanDepo = urun.getDepoId();
+        bilgi("Seçilen Ürün: " + urun.getAd() + " | Depo stok dağılımı: " + depoStokDagilimi(urun));
+        depoListesiOzetGoster();
+        int kaynakDepo = intIstegeBagliOku("  Giriş Yapılacak Depo ID [" + varsayilanDepo + "]: ", varsayilanDepo);
+        if (depolar.stream().noneMatch(depo -> depo.getId() == kaynakDepo)) {
+            hata("Depo bulunamadı.");
+            bekle();
+            return;
+        }
         int mevcutStok = urun.getDepoAdedi(kaynakDepo);
-        bilgi("Seçilen Ürün: " + urun.getAd() + " | Depo #" + kaynakDepo + " Stok: " + mevcutStok + " adet");
-        int miktar = intOku("  Giriş Yapılacak Miktar: ", 1, 100000);
+        int miktar = intOku("  Giriş Yapılacak Miktar: ", 1, 1000000);
+        if (!kapasiteUygunMu(kaynakDepo, miktar)) {
+            bekle();
+            return;
+        }
 
         urun.setDepoStok(kaynakDepo, mevcutStok + miktar);
         urunTablosu.ekle(id, urun);
 
         StokHareketi sh = new StokHareketi(id, StokHareketi.TUR_GIRIS, miktar, kaynakDepo, kaynakDepo);
         stokHareketleri.add(sh);
+        geriAlYigini.push(sh);
         verileriKaydet();
 
-        basari("Stok girişi kaydedildi! Depodaki yeni stok: " + urun.getDepoAdedi(kaynakDepo) + " adet");
+        basari("Stok girişi kaydedildi! Depo #" + kaynakDepo + " yeni stok: " + urun.getDepoAdedi(kaynakDepo) + " adet");
         bekle();
     }
 
@@ -382,25 +489,27 @@ public class Menu {
             return;
         }
 
-        int kaynakDepo = urun.getDepoId();
+        int varsayilanDepo = urun.getDepoId();
+        bilgi("Seçilen Ürün: " + urun.getAd() + " | Depo stok dağılımı: " + depoStokDagilimi(urun));
+        depoListesiOzetGoster();
+        int kaynakDepo = intIstegeBagliOku("  Çıkış Yapılacak Depo ID [" + varsayilanDepo + "]: ", varsayilanDepo);
         int mevcutStok = urun.getDepoAdedi(kaynakDepo);
-        bilgi("Seçilen Ürün: " + urun.getAd() + " | Depo #" + kaynakDepo + " Stok: " + mevcutStok + " adet");
-        int miktar = intOku("  Çıkış Yapılacak Miktar: ", 1, Math.max(1, mevcutStok));
-
-        if (miktar > mevcutStok) {
-            hata("Yetersiz stok! Mevcut stok (" + mevcutStok + ") talep edilen miktardan (" + miktar + ") az.");
+        if (mevcutStok <= 0) {
+            hata("Seçilen depoda bu ürün için stok bulunmuyor.");
             bekle();
             return;
         }
+        int miktar = intOku("  Çıkış Yapılacak Miktar (1-" + mevcutStok + "): ", 1, mevcutStok);
 
         urun.setDepoStok(kaynakDepo, mevcutStok - miktar);
         urunTablosu.ekle(id, urun);
 
         StokHareketi sh = new StokHareketi(id, StokHareketi.TUR_CIKIS, miktar, kaynakDepo, kaynakDepo);
         stokHareketleri.add(sh);
+        geriAlYigini.push(sh);
         verileriKaydet();
 
-        basari("Stok çıkışı kaydedildi! Depoda kalan stok: " + urun.getDepoAdedi(kaynakDepo) + " adet");
+        basari("Stok çıkışı kaydedildi! Depo #" + kaynakDepo + " kalan stok: " + urun.getDepoAdedi(kaynakDepo) + " adet");
         if (urun.isKritikSeviyede()) {
             uyari("DİKKAT: Ürün kritik stok seviyesine (" + urun.getKritikSeviye() + ") veya altına indi!");
         }
@@ -444,12 +553,16 @@ public class Menu {
         }
 
         int miktar = intOku("  Transfer Edilecek Miktar (1-" + kaynakStok + "): ", 1, kaynakStok);
-        urun.setDepoStok(kaynakDepo, kaynakStok - miktar);
-        urun.setDepoStok(hedefDepoId, urun.getDepoAdedi(hedefDepoId) + miktar);
+        if (!kapasiteUygunMu(hedefDepoId, miktar)) {
+            bekle();
+            return;
+        }
+        urun.transferEt(kaynakDepo, hedefDepoId, miktar);
         urunTablosu.ekle(id, urun);
 
         StokHareketi sh = new StokHareketi(id, StokHareketi.TUR_TRANSFER, miktar, kaynakDepo, hedefDepoId);
         stokHareketleri.add(sh);
+        geriAlYigini.push(sh);
         verileriKaydet();
 
         basari(miktar + " adet transfer edildi. Kaynakta " + urun.getDepoAdedi(kaynakDepo) +
@@ -464,6 +577,109 @@ public class Menu {
         bekle();
     }
 
+    private void sonStokIsleminiGeriAlEkrani() {
+        temizle();
+        System.out.println(Renk.PARLAK_CYAN + "  === SON STOK İŞLEMİNİ GERİ AL (STACK LIFO) ===" + Renk.SIFIRLA);
+        if (geriAlYigini.isEmpty()) {
+            uyari("Geri alınacak stok işlemi bulunmuyor (Stack boş).");
+            bekle();
+            return;
+        }
+        StokHareketi son = geriAlYigini.peek();
+        Urun urun = urunTablosu.bul(son.getUrunId());
+        if (urun == null) {
+            geriAlYigini.pop();
+            hata("İlgili ürün artık sistemde bulunmadığı için kayıt yığından temizlendi.");
+            bekle();
+            return;
+        }
+        try {
+            if (StokHareketi.TUR_GIRIS.equalsIgnoreCase(son.getTur())) {
+                int mevcut = urun.getDepoAdedi(son.getKaynakDepoId());
+                if (mevcut < son.getMiktar()) {
+                    throw new IllegalArgumentException("Geri alma için kaynak depoda yeterli stok yok.");
+                }
+                urun.setDepoStok(son.getKaynakDepoId(), mevcut - son.getMiktar());
+            } else if (StokHareketi.TUR_CIKIS.equalsIgnoreCase(son.getTur())) {
+                urun.setDepoStok(son.getKaynakDepoId(), urun.getDepoAdedi(son.getKaynakDepoId()) + son.getMiktar());
+            } else if (StokHareketi.TUR_TRANSFER.equalsIgnoreCase(son.getTur())) {
+                urun.transferEt(son.getHedefDepoId(), son.getKaynakDepoId(), son.getMiktar());
+            }
+            geriAlYigini.pop();
+            urunTablosu.ekle(urun.getId(), urun);
+            for (int i = stokHareketleri.size() - 1; i >= 0; i--) {
+                StokHareketi h = stokHareketleri.get(i);
+                if (h.getUrunId() == son.getUrunId() && h.getTur().equals(son.getTur())
+                        && h.getMiktar() == son.getMiktar() && h.getTarih().equals(son.getTarih())) {
+                    stokHareketleri.remove(i);
+                    break;
+                }
+            }
+            verileriKaydet();
+            basari("Son " + son.getTur() + " işlemi (" + son.getMiktar() + " adet) Stack ile geri alındı.");
+        } catch (Exception e) {
+            hata("Geri alma başarısız: " + e.getMessage());
+        }
+        bekle();
+    }
+
+    private void siparisKuyruguEkrani() {
+        temizle();
+        System.out.println(Renk.PARLAK_CYAN + "  === SİPARİŞ KUYRUĞU (QUEUE FIFO) ===" + Renk.SIFIRLA);
+        List<StokHareketi> bekleyen = siparisKuyrugu.hepsiniListele();
+        if (bekleyen.isEmpty()) {
+            bilgi("Kuyrukta bekleyen sipariş yok.");
+        } else {
+            stokHareketiTablosuGoster(bekleyen);
+        }
+        System.out.println();
+        System.out.println("  [1] Kuyruğa Yeni Çıkış Talebi Ekle (enqueue)   [2] Sıradaki Talebi İşle (dequeue)   [0] Geri");
+        int s = intOku("  Seçiminiz: ", 0, 2);
+        if (s == 1) {
+            int id = intOku("  Ürün ID: ", 1, 999999);
+            Urun u = urunTablosu.bul(id);
+            if (u == null) {
+                hata("Ürün bulunamadı.");
+                bekle();
+                return;
+            }
+            int depoId = intIstegeBagliOku("  Kaynak Depo ID [" + u.getDepoId() + "]: ", u.getDepoId());
+            int miktar = intOku("  Talep Miktarı: ", 1, 1000000);
+            siparisKuyrugu.enqueue(new StokHareketi(id, StokHareketi.TUR_CIKIS, miktar, depoId, depoId));
+            basari("Talep FIFO kuyruğuna eklendi (Sıra: " + siparisKuyrugu.boyut() + ").");
+            bekle();
+        } else if (s == 2) {
+            if (siparisKuyrugu.isEmpty()) {
+                uyari("İşlenecek sipariş yok.");
+                bekle();
+                return;
+            }
+            StokHareketi talep = siparisKuyrugu.peek();
+            Urun u = urunTablosu.bul(talep.getUrunId());
+            if (u == null) {
+                siparisKuyrugu.dequeue();
+                hata("Ürün bulunamadığı için talep kuyruktan çıkarıldı.");
+                bekle();
+                return;
+            }
+            int mevcut = u.getDepoAdedi(talep.getKaynakDepoId());
+            if (talep.getMiktar() > mevcut) {
+                hata("Yetersiz stok! Mevcut: " + mevcut + ", Talep: " + talep.getMiktar());
+                bekle();
+                return;
+            }
+            u.setDepoStok(talep.getKaynakDepoId(), mevcut - talep.getMiktar());
+            siparisKuyrugu.dequeue();
+            urunTablosu.ekle(u.getId(), u);
+            StokHareketi islenen = new StokHareketi(talep.getUrunId(), talep.getTur(), talep.getMiktar(), talep.getKaynakDepoId(), talep.getHedefDepoId());
+            stokHareketleri.add(islenen);
+            geriAlYigini.push(islenen);
+            verileriKaydet();
+            basari("Sıradaki sipariş (" + talep.getMiktar() + " adet) Queue'dan işlendi!");
+            bekle();
+        }
+    }
+
     // =========================================================================
     // 3. DEPO YÖNETİMİ MENÜSÜ
     // =========================================================================
@@ -476,14 +692,18 @@ public class Menu {
             altMenuSatir("1", "Tüm Depoları Listele", "Kapasite ve konumlar");
             altMenuSatir("2", "Yeni Depo Ekle", "Sisteme depo tanımlama");
             altMenuSatir("3", "Depodaki Ürünleri Gör", "Depo bazlı ürün listesi");
+            altMenuSatir("4", "En Kısa Transfer Rotası", "Graf BFS ile aktarma yolu");
+            altMenuSatir("5", "Depo Sil", "Boş depoyu sistemden kaldır");
             altMenuBitir();
 
-            int secim = intOku("  Seçiminiz: ", 0, 3);
+            int secim = intOku("  Seçiminiz: ", 0, 5);
             verileriYukle();
             switch (secim) {
                 case 1 -> depolariListeleEkrani();
                 case 2 -> depoEkleEkrani();
                 case 3 -> depodakiUrunleriGorEkrani();
+                case 4 -> depoRotaBulEkrani();
+                case 5 -> depoSilEkrani();
                 case 0 -> devam = false;
             }
         }
@@ -510,9 +730,9 @@ public class Menu {
             }
         }
 
-        String ad = stringOku("  Depo Adı: ");
+        String ad = csvTemizle(stringOku("  Depo Adı: "));
         int kapasite = intOku("  Depo Kapasitesi (adet): ", 1, 1000000);
-        String konum = stringOku("  Konum (Şehir/Bölge): ");
+        String konum = csvTemizle(stringOku("  Konum (Şehir/Bölge): "));
 
         Depo yeniDepo = new Depo(id, ad, kapasite, konum);
         depolar.add(yeniDepo);
@@ -543,6 +763,64 @@ public class Menu {
         bekle();
     }
 
+    private void depoRotaBulEkrani() {
+        temizle();
+        System.out.println(Renk.PARLAK_CYAN + "  === EN KISA DEPO TRANSFER ROTASI (GRAF BFS) ===" + Renk.SIFIRLA);
+        depoListesiOzetGoster();
+        int kaynakId = intOku("  Kaynak Depo ID: ", 1, 9999);
+        int hedefId = intOku("  Hedef Depo ID: ", 1, 9999);
+        int kIdx = -1, hIdx = -1;
+        for (int i = 0; i < depolar.size(); i++) {
+            if (depolar.get(i).getId() == kaynakId) kIdx = i;
+            if (depolar.get(i).getId() == hedefId) hIdx = i;
+        }
+        if (kIdx == -1 || hIdx == -1) {
+            hata("Geçersiz depo ID.");
+            bekle();
+            return;
+        }
+        int adim = depoGrafi.enKisaYolBFS(kIdx, hIdx);
+        List<Integer> rota = depoGrafi.enKisaRotaBFS(kIdx, hIdx);
+        if (adim < 0 || rota.isEmpty()) {
+            uyari("İki depo arasında bağlantı bulunamadı.");
+        } else {
+            StringBuilder yol = new StringBuilder();
+            for (int i = 0; i < rota.size(); i++) {
+                Depo d = depolar.get(rota.get(i));
+                if (i > 0) yol.append(" → ");
+                yol.append(d.getAd()).append(" (#").append(d.getId()).append(")");
+            }
+            basari("En Kısa Rota (" + adim + " aktarma): " + yol);
+        }
+        bekle();
+    }
+
+    private void depoSilEkrani() {
+        temizle();
+        System.out.println(Renk.PARLAK_CYAN + "  === DEPO SİL ===" + Renk.SIFIRLA);
+        depoListesiOzetGoster();
+        int depoId = intOku("  Silinecek Depo ID (iptal için 0): ", 0, 9999);
+        if (depoId == 0) return;
+
+        int depoStok = 0;
+        for (Urun u : urunTablosu.hepsiniAl()) {
+            depoStok += u.getDepoAdedi(depoId);
+        }
+        if (depoStok > 0) {
+            hata("Bu depoda hâlâ " + depoStok + " adet stok var! Önce başka depoya transfer edin.");
+            bekle();
+            return;
+        }
+        boolean silindi = depoYonetimi.depoSil(depoId) & depolar.removeIf(d -> d.getId() == depoId);
+        if (silindi) {
+            verileriKaydet();
+            basari("Depo #" + depoId + " başarıyla silindi.");
+        } else {
+            hata("Depo bulunamadı.");
+        }
+        bekle();
+    }
+
     // =========================================================================
     // 4. ARAMA & SIRALAMA MENÜSÜ
     // =========================================================================
@@ -553,13 +831,14 @@ public class Menu {
             temizle();
             altMenuBasligi("ARAMA & SIRALAMA İŞLEMLERİ");
             altMenuSatir("1", "ID ile Doğrudan Ara", "Hash Table O(1) Hızlı Arama");
-            altMenuSatir("2", "Ada Göre Arama", "İsim içinde kelime arama");
-            altMenuSatir("3", "Fiyata Göre Sırala (Artan)", "Düşükten yükseğe fiyat listesi");
-            altMenuSatir("4", "Fiyata Göre Sırala (Azalan)", "Yüksekten düşüğe fiyat listesi");
+            altMenuSatir("2", "Ada Göre Arama", "BST Ağacı + İçeren Arama");
+            altMenuSatir("3", "Fiyata Göre Sırala (Artan)", "Merge Sort (arama.Siralama)");
+            altMenuSatir("4", "Fiyata Göre Sırala (Azalan)", "Merge Sort (arama.Siralama)");
             altMenuSatir("5", "Kategoriye Göre Filtrele", "Kategori bazlı filtreleme");
+            altMenuSatir("6", "Fiyat Aralığı Ara (AVL)", "Dengeli AVL Ağacı O(log n)");
             altMenuBitir();
 
-            int secim = intOku("  Seçiminiz: ", 0, 5);
+            int secim = intOku("  Seçiminiz: ", 0, 6);
             verileriYukle();
             switch (secim) {
                 case 1 -> urunSorgulaEkrani();
@@ -567,6 +846,7 @@ public class Menu {
                 case 3 -> fiyataGoreSiralaEkrani(true);
                 case 4 -> fiyataGoreSiralaEkrani(false);
                 case 5 -> kategoriyeGoreFiltreleEkrani();
+                case 6 -> fiyatAraligiAvlEkrani();
                 case 0 -> devam = false;
             }
         }
@@ -574,36 +854,42 @@ public class Menu {
 
     private void adaGoreAramaEkrani() {
         temizle();
-        System.out.println(Renk.PARLAK_CYAN + "  === ADA GÖRE ÜRÜN ARAMA ===" + Renk.SIFIRLA);
-        String aranan = stringOku("  Aranacak kelime veya ürün adı: ").toLowerCase();
+        System.out.println(Renk.PARLAK_CYAN + "  === ADA GÖRE ÜRÜN ARAMA (BST AĞACI) ===" + Renk.SIFIRLA);
+        String aranan = stringOku("  Aranacak ilaç adı veya kelime: ");
 
-        List<Urun> bulunanlar = new ArrayList<>();
-        for (Urun u : urunTablosu.hepsiniAl()) {
-            if (u.getAd().toLowerCase().contains(aranan)) {
-                bulunanlar.add(u);
-            }
-        }
-
-        System.out.println();
-        if (bulunanlar.isEmpty()) {
-            uyari("'" + aranan + "' ifadesini içeren hiçbir ürün bulunamadı.");
-        } else {
-            basari(bulunanlar.size() + " adet eşleşen ürün bulundu:");
+        List<Urun> bulunanlar = urunBST.araHepsi(aranan);
+        if (!bulunanlar.isEmpty()) {
+            basari("BST Ağacında O(log n) tam eşleşme ile " + bulunanlar.size() + " ilaç bulundu:");
             urunTablosuGoster(bulunanlar);
+        } else {
+            String kucuk = aranan.toLowerCase();
+            List<Urun> kismi = new ArrayList<>();
+            for (Urun u : urunBST.siraliListele()) {
+                if (u.getAd().toLowerCase().contains(kucuk)) {
+                    kismi.add(u);
+                }
+            }
+            if (kismi.isEmpty()) {
+                uyari("'" + aranan + "' ifadesini içeren hiçbir ilaç bulunamadı.");
+            } else {
+                basari("BST sıralı taramada " + kismi.size() + " kısmi eşleşme bulundu:");
+                urunTablosuGoster(kismi);
+            }
         }
         bekle();
     }
 
     private void fiyataGoreSiralaEkrani(boolean artanMi) {
         temizle();
-        System.out.println(Renk.PARLAK_CYAN + "  === FİYATA GÖRE SIRALANMIŞ ÜRÜNLER (" +
+        System.out.println(Renk.PARLAK_CYAN + "  === MERGE SORT İLE FİYATA GÖRE SIRALAMA (" +
                 (artanMi ? "ARTAN" : "AZALAN") + ") ===" + Renk.SIFIRLA);
 
-        List<Urun> liste = new ArrayList<>(urunTablosu.hepsiniAl());
-        if (artanMi) {
-            liste.sort(Comparator.comparingDouble(Urun::getFiyat));
-        } else {
-            liste.sort(Comparator.comparingDouble(Urun::getFiyat).reversed());
+        List<Urun> tum = urunTablosu.hepsiniAl();
+        Urun[] dizi = tum.toArray(new Urun[0]);
+        Siralama.sirala(dizi);
+        List<Urun> liste = new ArrayList<>(Arrays.asList(dizi));
+        if (!artanMi) {
+            Collections.reverse(liste);
         }
 
         urunTablosuGoster(liste);
@@ -613,7 +899,7 @@ public class Menu {
     private void kategoriyeGoreFiltreleEkrani() {
         temizle();
         System.out.println(Renk.PARLAK_CYAN + "  === KATEGORİYE GÖRE FİLTRELE ===" + Renk.SIFIRLA);
-        String kat = stringOku("  Filtrelenecek Kategori Adı (örn: Elektronik): ").toLowerCase();
+        String kat = stringOku("  Filtrelenecek İlaç Kategorisi (örn: Antibiyotik, Ağrı Kesici): ").toLowerCase();
 
         List<Urun> sonuc = new ArrayList<>();
         for (Urun u : urunTablosu.hepsiniAl()) {
@@ -624,10 +910,35 @@ public class Menu {
 
         System.out.println();
         if (sonuc.isEmpty()) {
-            uyari("'" + kat + "' kategorisine ait ürün bulunamadı.");
+            uyari("'" + kat + "' kategorisine ait ilaç bulunamadı.");
         } else {
-            basari(sonuc.size() + " ürün bulundu:");
+            basari(sonuc.size() + " ilaç bulundu:");
             urunTablosuGoster(sonuc);
+        }
+        bekle();
+    }
+
+    private void fiyatAraligiAvlEkrani() {
+        temizle();
+        System.out.println(Renk.PARLAK_CYAN + "  === FİYAT ARALIĞI ARAMA (AVL AĞACI) ===" + Renk.SIFIRLA);
+        double min = doubleOku("  Minimum Fiyat (₺): ", 0.0);
+        double max = doubleOku("  Maksimum Fiyat (₺): ", min);
+
+        List<AVL.UrunBilgisi> aralik = urunAVL.fiyatAraligiAra(min, max);
+        List<Urun> eslesen = new ArrayList<>();
+        Set<Integer> eklenenIdler = new HashSet<>();
+        for (AVL.UrunBilgisi b : aralik) {
+            for (Urun u : urunBST.araHepsi(b.getAd())) {
+                if (Double.compare(u.getFiyat(), b.getFiyat()) == 0 && eklenenIdler.add(u.getId())) {
+                    eslesen.add(u);
+                }
+            }
+        }
+        if (eslesen.isEmpty()) {
+            uyari(min + " ₺ - " + max + " ₺ aralığında ilaç bulunamadı.");
+        } else {
+            basari("AVL Ağacı budamalı aramada " + eslesen.size() + " ilaç bulundu:");
+            urunTablosuGoster(eslesen);
         }
         bekle();
     }
@@ -659,12 +970,12 @@ public class Menu {
 
     private void kritikStokRaporuEkrani() {
         temizle();
-        System.out.println(Renk.PARLAK_SARI + "  === ⚠ KRİTİK SEVİYEDEKİ ÜRÜNLER RAPORU ===" + Renk.SIFIRLA);
-        System.out.println(Renk.SILIK + "  Stok miktarı kritik seviyenin altında veya eşit olan ürünler:" + Renk.SIFIRLA);
+        System.out.println(Renk.PARLAK_SARI + "  === ⚠ KRİTİK SEVİYEDEKİ İLAÇLAR (MİN-HEAP ÖNCELİK SIRASI) ===" + Renk.SIFIRLA);
+        System.out.println(Renk.SILIK + "  Min-Heap (islem.Heap) ile en düşük stoktan başlayarak listelenir:" + Renk.SIFIRLA);
         System.out.println();
 
         List<Urun> kritikUrunler = new ArrayList<>();
-        for (Urun u : urunTablosu.hepsiniAl()) {
+        for (Urun u : kritikHeap.siraliKopyaAl()) {
             if (u.isKritikSeviyede()) {
                 kritikUrunler.add(u);
             }
@@ -744,33 +1055,72 @@ public class Menu {
     // 6. WEB SUNUCUSU BAŞLATMA
     // =========================================================================
 
+    private String csvTemizle(String metin) {
+        if (metin == null) return "";
+        return metin.replace(',', ' ').replace('\r', ' ').replace('\n', ' ').trim();
+    }
+
+    private boolean kapasiteUygunMu(int depoId, int eklenecekMiktar) {
+        if (eklenecekMiktar <= 0) return true;
+        Depo hedef = depolar.stream().filter(d -> d.getId() == depoId).findFirst().orElse(null);
+        if (hedef == null) {
+            hata("Depo bulunamadı.");
+            return false;
+        }
+        int mevcutToplam = 0;
+        for (Urun u : urunTablosu.hepsiniAl()) {
+            mevcutToplam += u.getDepoAdedi(depoId);
+        }
+        if ((long) mevcutToplam + eklenecekMiktar > hedef.getKapasite()) {
+            int bosAlan = Math.max(0, hedef.getKapasite() - mevcutToplam);
+            hata("Kapasite aşıldı! " + hedef.getAd() + " kapasitesi: " + hedef.getKapasite()
+                    + ", mevcut stok: " + mevcutToplam + ", boş alan: " + bosAlan + " adet.");
+            return false;
+        }
+        return true;
+    }
+
     private void webSunucusunuBaslatEkrani() {
         temizle();
         System.out.println(Renk.PARLAK_CYAN + "  === 🌐 WEB ARAYÜZÜ SUNUCUSU ===" + Renk.SIFIRLA);
         System.out.println();
-        bilgi("DataWatchers Web Sunucusu arka planda hazırlanıyor...");
+        bilgi("EczaDepo Pro Web Sunucusu hazırlanıyor...");
+
+        CountDownLatch hazir = new CountDownLatch(1);
+        AtomicReference<Throwable> baslatmaHatasi = new AtomicReference<>();
 
         try {
-            new Thread(() -> {
+            Thread sunucuThread = new Thread(() -> {
                 try {
                     web.Sunucu sunucu = new web.Sunucu();
                     sunucu.baslat();
+                } catch (Throwable t) {
+                    baslatmaHatasi.set(t);
+                } finally {
+                    hazir.countDown();
+                }
+            });
+            sunucuThread.start();
+
+            boolean tamamlandi = hazir.await(5, TimeUnit.SECONDS);
+            Throwable hataObj = baslatmaHatasi.get();
+            if (!tamamlandi) {
+                hata("Sunucu başlatma zaman aşımına uğradı.");
+            } else if (hataObj != null) {
+                hata("Sunucu başlatılamadı (Port 8080 zaten kullanımda olabilir): " + hataObj.getMessage());
+            } else {
+                basari("Web Sunucusu aktif edildi!");
+                System.out.println();
+                System.out.println("  " + Renk.PARLAK_BEYAZ + "👉 Tarayıcınızdan şu adresi açınız: " + Renk.PARLAK_CYAN + "http://localhost:8080" + Renk.SIFIRLA);
+                System.out.println();
+
+                try {
+                    if (java.awt.Desktop.isDesktopSupported() && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.BROWSE)) {
+                        java.awt.Desktop.getDesktop().browse(new java.net.URI("http://localhost:8080"));
+                        bilgi("Tarayıcınız otomatik olarak açılıyor...");
+                    }
                 } catch (Exception ignored) {
                 }
-            }).start();
-
-            Thread.sleep(600);
-            basari("Web Sunucusu aktif edildi!");
-            System.out.println();
-            System.out.println("  " + Renk.PARLAK_BEYAZ + "👉 Tarayıcınızdan şu adresi açınız: " + Renk.PARLAK_CYAN + "http://localhost:8080" + Renk.SIFIRLA);
-            System.out.println();
-
-            try {
-                if (java.awt.Desktop.isDesktopSupported() && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.BROWSE)) {
-                    java.awt.Desktop.getDesktop().browse(new java.net.URI("http://localhost:8080"));
-                    bilgi("Tarayıcınız otomatik olarak açılıyor...");
-                }
-            } catch (Exception ignored) {
             }
         } catch (Exception e) {
             hata("Sunucu başlatılırken hata: " + e.getMessage());
@@ -789,9 +1139,9 @@ public class Menu {
         }
 
         System.out.println();
-        System.out.println("  ┌──────┬──────────────────────┬────────────────┬──────────────┬────────┬────────┬────────────┬──────────────┐");
-        System.out.println("  │ ID   │ Ürün Adı             │ Kategori       │ Fiyat (₺)    │ Adet   │ Kritik │ Depolar    │ Durum        │");
-        System.out.println("  ├──────┼──────────────────────┼────────────────┼──────────────┼────────┼────────┼────────────┼──────────────┤");
+        System.out.println("  ┌──────┬──────────────────────┬────────────────┬──────────────┬────────┬────────┬──────────────────────┬──────────────┐");
+        System.out.println("  │ ID   │ Ürün Adı             │ Kategori       │ Fiyat (₺)    │ Adet   │ Kritik │ Depo Dağılımı        │ Durum        │");
+        System.out.println("  ├──────┼──────────────────────┼────────────────┼──────────────┼────────┼────────┼──────────────────────┼──────────────┤");
 
         int toplamAdet = 0;
         int kritikSayisi = 0;
@@ -805,18 +1155,18 @@ public class Menu {
                     ? (Renk.PARLAK_SARI + "⚠ Kritik   " + Renk.SIFIRLA)
                     : (Renk.PARLAK_YESIL + "✓ Normal   " + Renk.SIFIRLA);
 
-            System.out.printf("  │ %-4d │ %-20s │ %-14s │ %12.2f │ %-6d │ %-6d │ %-10s │ %s │%n",
+            System.out.printf("  │ %-4d │ %-20s │ %-14s │ %12.2f │ %-6d │ %-6d │ %-20s │ %s │%n",
                     u.getId(),
                     kirp(u.getAd(), 20),
                     kirp(u.getKategori(), 14),
                     u.getFiyat(),
                     u.getAdet(),
                     u.getKritikSeviye(),
-                    kirp(depoStokDagilimi(u), 10),
+                    kirp(depoStokDagilimi(u), 20),
                     durum);
         }
 
-        System.out.println("  └──────┴──────────────────────┴────────────────┴──────────────┴────────┴────────┴────────────┴──────────────┘");
+        System.out.println("  └──────┴──────────────────────┴────────────────┴──────────────┴────────┴────────┴──────────────────────┴──────────────┘");
         System.out.println("   " + Renk.SILIK + "Toplam:" + Renk.SIFIRLA + " " + Renk.PARLAK_BEYAZ + liste.size() + " ürün" + Renk.SIFIRLA +
                 "  │  " + Renk.SILIK + "Toplam Stok:" + Renk.SIFIRLA + " " + Renk.PARLAK_BEYAZ + toplamAdet + " adet" + Renk.SIFIRLA +
                 (kritikSayisi > 0 ? ("  │  " + Renk.PARLAK_SARI + "⚠ " + kritikSayisi + " kritik stok" + Renk.SIFIRLA) : ""));
