@@ -3,77 +3,62 @@ package arama;
 import java.util.ArrayList;
 import java.util.List;
 
+// Urunleri ada gore (String key) tutan generic BST
 public class BST<T> {
 
-    private class Dugum {
-        String ad;
-        T urun;
-        Dugum sol;
-        Dugum sag;
+    private class Node {
+        String key;
+        List<T> veriler;
+        Node sol, sag;
 
-        Dugum(String ad, T urun) {
-            this.ad = ad;
-            this.urun = urun;
+        Node(String key, T veri) {
+            this.key = key;
+            this.veriler = new ArrayList<>();
+            this.veriler.add(veri);
         }
     }
 
-    private Dugum kok;
+    private Node kok;
 
-    // Ürünü adına göre ağaca ekler.
-    public void ekle(String ad, T urun) {
-        kok = ekle(kok, ad, urun);
+    public void ekle(String key, T veri) {
+        if (key == null) return;
+        kok = ekleRec(kok, key.trim(), veri);
     }
 
-    private Dugum ekle(Dugum dugum, String ad, T urun) {
-        if (dugum == null) {
-            return new Dugum(ad, urun);
-        }
+    private Node ekleRec(Node n, String key, T veri) {
+        if (n == null) return new Node(key, veri);
 
-        int sonuc = ad.compareToIgnoreCase(dugum.ad);
+        int cmp = key.compareToIgnoreCase(n.key);
+        if (cmp < 0) n.sol = ekleRec(n.sol, key, veri);
+        else if (cmp > 0) n.sag = ekleRec(n.sag, key, veri);
+        else n.veriler.add(veri); // ayni isimde urun varsa listeye ekle
 
-        if (sonuc < 0) {
-            dugum.sol = ekle(dugum.sol, ad, urun);
-        } else if (sonuc > 0) {
-            dugum.sag = ekle(dugum.sag, ad, urun);
-        } else {
-            // Aynı adda ürün eklenirse bu sürümde eski ürün değiştirilir.
-            dugum.urun = urun;
-        }
-
-        return dugum;
+        return n;
     }
 
-    // Ürün adına göre arar. Bulamazsa null döndürür.
-    public T ara(String ad) {
-        Dugum dugum = kok;
-
-        while (dugum != null) {
-            int sonuc = ad.compareToIgnoreCase(dugum.ad);
-
-            if (sonuc == 0) {
-                return dugum.urun;
-            } else if (sonuc < 0) {
-                dugum = dugum.sol;
-            } else {
-                dugum = dugum.sag;
-            }
+    // Menu.java'nin cagirdigi tam eslesme arama
+    public List<T> araHepsi(String key) {
+        Node temp = kok;
+        while (temp != null) {
+            int cmp = key.trim().compareToIgnoreCase(temp.key);
+            if (cmp == 0) return new ArrayList<>(temp.veriler);
+            if (cmp < 0) temp = temp.sol;
+            else temp = temp.sag;
         }
-
-        return null;
+        return new ArrayList<>();
     }
 
-    // Ürünleri ada göre sıralı liste halinde verir.
+    // Menu.java'nin cagirdigi sirali listeleme (Inorder)
     public List<T> siraliListele() {
         List<T> liste = new ArrayList<>();
-        siraliListele(kok, liste);
+        inorderRec(kok, liste);
         return liste;
     }
 
-    private void siraliListele(Dugum dugum, List<T> liste) {
-        if (dugum != null) {
-            siraliListele(dugum.sol, liste);
-            liste.add(dugum.urun);
-            siraliListele(dugum.sag, liste);
-        }
+    private void inorderRec(Node n, List<T> liste) {
+        if (n == null) return;
+        inorderRec(n.sol, liste);
+        liste.addAll(n.veriler);
+        inorderRec(n.sag, liste);
     }
 }
