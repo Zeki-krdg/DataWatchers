@@ -1,5 +1,4 @@
 package islem;
-
 import java.util.Comparator;
 
 
@@ -36,7 +35,6 @@ public class Heap<T> {
         }
         return get(0);
     }
-
     public T poll() {
         if (isEmpty()) {
             throw new IllegalStateException("Heap boş.");
@@ -70,7 +68,6 @@ public class Heap<T> {
     public int size() {
         return boyut;
     }
-
     public void clear() {
         dizi = new Object[16];
         boyut = 0;
