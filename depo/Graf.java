@@ -1,59 +1,67 @@
 package depo;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 
 public class Graf {
-    private int depoSayisi;
-    private List<List<Integer>> komsuListesi;
+    private int dugumSayisi;
+    private List<List<Integer>> komsular;
 
-    public Graf(int depoSayisi) {
-        this.depoSayisi = depoSayisi;
-        komsuListesi = new ArrayList<>();
-        for (int i = 0; i < depoSayisi; i++) {
-            komsuListesi.add(new ArrayList<>());
+    public Graf(int dugumSayisi) {
+        this.dugumSayisi = dugumSayisi;
+        this.komsular = new ArrayList<>();
+        for (int i = 0; i < dugumSayisi; i++) {
+            komsular.add(new ArrayList<>());
         }
     }
 
-    // Depolar arasina yol ekleme
     public void yolEkle(int u, int v) {
-        komsuListesi.get(u).add(v);
-        komsuListesi.get(v).add(u);
+        if (u >= 0 && u < dugumSayisi && v >= 0 && v < dugumSayisi) {
+            komsular.get(u).add(v);
+            komsular.get(v).add(u);
+        }
     }
 
-    // BFS ile en az aktarmali yolu bulma
-    public int enKisaYolBFS(int baslangic, int hedef) {
-        if (baslangic == hedef) return 0;
+    public List<Integer> enKisaYolBFS(int baslangic, int hedef) {
+        List<Integer> rota = new ArrayList<>();
+        if (baslangic < 0 || baslangic >= dugumSayisi || hedef < 0 || hedef >= dugumSayisi) {
+            return rota;
+        }
 
-        boolean[] ziyaretEdildi = new boolean[depoSayisi];
+        boolean[] ziyaret = new boolean[dugumSayisi];
+        int[] ebeveyn = new int[dugumSayisi];
+        Arrays.fill(ebeveyn, -1);
+
         Queue<Integer> kuyruk = new LinkedList<>();
-
-        ziyaretEdildi[baslangic] = true;
+        ziyaret[baslangic] = true;
         kuyruk.add(baslangic);
 
-        int adimSayisi = 0;
-
         while (!kuyruk.isEmpty()) {
-            int boyut = kuyruk.size();
-            adimSayisi++;
-
-            for (int i = 0; i < boyut; i++) {
-                int mevcut = kuyruk.poll();
-
-                for (int komsu : komsuListesi.get(mevcut)) {
-                    if (komsu == hedef) {
-                        return adimSayisi; // Kaç depo aktarmayla gidildiğini döner
-                    }
-                    if (!ziyaretEdildi[komsu]) {
-                        ziyaretEdildi[komsu] = true;
-                        kuyruk.add(komsu);
-                    }
+            int suan = kuyruk.poll();
+            if (suan == hedef) {
+                break;
+            }
+            for (int komsu : komsular.get(suan)) {
+                if (!ziyaret[komsu]) {
+                    ziyaret[komsu] = true;
+                    ebeveyn[komsu] = suan;
+                    kuyruk.add(komsu);
                 }
             }
         }
 
-        return -1; // Yol yoksa
+        if (!ziyaret[hedef]) {
+            return rota;
+        }
+
+        for (int adim = hedef; adim != -1; adim = ebeveyn[adim]) {
+            rota.add(adim);
+        }
+        Collections.reverse(rota);
+        return rota;
     }
 }
