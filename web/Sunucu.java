@@ -189,7 +189,8 @@ public class Sunucu {
         if (depoSayisi >= 6) {
             g.yolEkle(2, 5);
         }
-        return g
+        return g;
+    }
 
     private synchronized void yiginVeKuyrukYukle() {
         File yiginDosya = new File(DOSYA_GERI_AL_YIGINI);
