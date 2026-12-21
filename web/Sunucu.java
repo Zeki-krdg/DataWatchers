@@ -602,6 +602,10 @@ public class Sunucu {
                     if (id <= 0 || ad.isEmpty() || fiyat < 0 || adet < 0 || kritikSeviye < 0 || !depoVarMi(depoId)) {
                         throw new IllegalArgumentException("Ürün bilgileri geçersiz veya seçilen depo bulunamadı.");
                     }
+                    String barkod = parametreler.containsKey("barkod") ? csvTemizle(parametreler.get("barkod")) : null;
+                    if (barkod != null && !barkod.isEmpty() && !barkod.matches("\\d{8}")) {
+                        throw new IllegalArgumentException("Barkod / GTIN tam olarak 8 rakamdan oluşmalıdır.");
+                    }
                     Urun urun = urunTablosu.bul(id);
                     int eskiDepoStok = (urun == null) ? 0 : urun.getDepoAdedi(depoId);
                     int artis = adet - eskiDepoStok;
@@ -624,8 +628,8 @@ public class Sunucu {
 
                     // Yardımcı ecza detaylarını kaydet (model/Urun.java değiştirilmeden)
                     IlacDetay detay = ilacDetaylari.getOrDefault(id, new IlacDetay());
-                    if (parametreler.containsKey("barkod"))
-                        detay.barkod = csvTemizle(parametreler.get("barkod"));
+                    if (barkod != null)
+                        detay.barkod = barkod;
                     if (parametreler.containsKey("partiNo"))
                         detay.partiNo = csvTemizle(parametreler.get("partiNo"));
                     if (parametreler.containsKey("skt"))
@@ -1367,7 +1371,7 @@ public class Sunucu {
 
             if (!Kullanici.tcGecerliMi(tc)) {
                 cevapGonder(exchange, 400, "application/json; charset=UTF-8",
-                        "{\"basarili\":false,\"hata\":\"TC Kimlik No 11 haneli rakam olmalı ve 0 ile başlamamalıdır.\"}");
+                        "{\"basarili\":false,\"hata\":\"TC Kimlik No 11 haneli rakam olmalı, 0 ile başlamamalı ve tek sayı ile bitmemelidir.\"}");
                 return;
             }
             if (adSoyad.length() < 2) {
@@ -1420,7 +1424,7 @@ public class Sunucu {
 
             if (!Kullanici.tcGecerliMi(tc) || sifre.isEmpty()) {
                 cevapGonder(exchange, 400, "application/json; charset=UTF-8",
-                        "{\"basarili\":false,\"hata\":\"Geçerli bir 11 haneli TC Kimlik No ve şifre giriniz.\"}");
+                        "{\"basarili\":false,\"hata\":\"TC Kimlik No 11 haneli rakam olmalı, 0 ile başlamamalı ve tek sayı ile bitmemelidir.\"}");
                 return;
             }
 

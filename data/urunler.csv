@@ -1,3 +1,6 @@
 id,ad,kategori,fiyat,adet,kritikSeviye,depoId,depoStoklari
-1,XDsaprail,ilaç,754.9,21000,2000,2,2:21000
-2,XDdesport,ilaç,980.0,35000,3000,1,1:35000
+1,aspirin,ilaç,55.0,31500,2000,6,6:31500
+2,parol,ilaç,125.0,450000,25000,5,5:450000
+3,İbucold C,ilaç,150.0,1500000,45000,3,3:1500000
+4,Xdprsd,ilaç,45.0,150000,12500,1,1:150000
+8,arvales,ilaç,200.0,2000,50,6,6:2000

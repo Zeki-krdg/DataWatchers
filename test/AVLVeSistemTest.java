@@ -66,7 +66,10 @@ public class AVLVeSistemTest {
 
         // 5. Kullanici TC & tuzlanmış SHA-256 doğrulama
         dogrula(Kullanici.tcGecerliMi("10101010110"), "Geçerli TC kabul edilmeli");
+        dogrula(Kullanici.tcGecerliMi("12345678908"), "Çift sayı ile biten TC kabul edilmeli");
         dogrula(!Kullanici.tcGecerliMi("01234567890"), "0 ile başlayan TC reddedilmeli");
+        dogrula(!Kullanici.tcGecerliMi("12345678901"), "Tek sayı ile biten TC reddedilmeli");
+        dogrula(!Kullanici.tcGecerliMi("11111111113"), "Tek sayı (3) ile biten TC reddedilmeli");
         Kullanici k = Kullanici.yeniOlustur("10101010110", "Test Kullanici", "gizli123");
         dogrula(k.sifreDogrula("gizli123"), "Doğru şifre onaylanmalı");
         dogrula(!k.sifreDogrula("yanlis"), "Yanlış şifre reddedilmeli");

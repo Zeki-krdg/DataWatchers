@@ -195,7 +195,8 @@
             <label class="block text-xs font-bold text-lav-900 mb-1.5">TC Kimlik No</label>
             <div class="relative">
               <i class="fa-solid fa-id-card absolute left-4 top-3.5 text-lav-muted text-sm"></i>
-              <input type="text" id="giris-tc" inputmode="numeric" maxlength="11" pattern="[1-9][0-9]{10}" required
+              <input type="text" id="giris-tc" inputmode="numeric" maxlength="11" pattern="[1-9][0-9]{9}[02468]" required
+                title="TC Kimlik No 11 haneli olmalı, 0 ile başlamamalı ve tek sayı ile bitmemelidir."
                 oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
                 placeholder="11 haneli TC Kimlik Numaranız"
                 class="w-full bg-lav-bg border border-lav-line rounded-2xl pl-11 pr-4 py-3 text-sm text-lav-900 font-mono placeholder-lav-muted/60 focus:outline-none focus:border-lav-600 focus:bg-white focus:ring-4 focus:ring-lav-soft transition">
@@ -242,7 +243,8 @@
             <label class="block text-xs font-bold text-lav-900 mb-1">TC Kimlik No</label>
             <div class="relative">
               <i class="fa-solid fa-id-card absolute left-4 top-3 text-lav-muted text-sm"></i>
-              <input type="text" id="kayit-tc" inputmode="numeric" maxlength="11" pattern="[1-9][0-9]{10}" required
+              <input type="text" id="kayit-tc" inputmode="numeric" maxlength="11" pattern="[1-9][0-9]{9}[02468]" required
+                title="TC Kimlik No 11 haneli olmalı, 0 ile başlamamalı ve tek sayı ile bitmemelidir."
                 oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
                 placeholder="11 haneli TC Kimlik No"
                 class="w-full bg-lav-bg border border-lav-line rounded-2xl pl-11 pr-4 py-2.5 text-sm text-lav-900 font-mono placeholder-lav-muted/60 focus:outline-none focus:border-nane-600 focus:bg-white focus:ring-4 focus:ring-nane-soft transition">
@@ -941,8 +943,11 @@
           </p>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-lav-900 mb-1">Barkod / GTIN</label>
-              <input type="text" id="form-urun-barkod" placeholder="8699546010012"
+              <label class="block text-xs font-bold text-lav-900 mb-1">Barkod / GTIN <span class="text-[10px] font-normal text-lav-muted">(8 rakam)</span></label>
+              <input type="text" id="form-urun-barkod" inputmode="numeric" maxlength="8" pattern="[0-9]{8}"
+                title="Barkod tam olarak 8 rakamdan oluşmalıdır."
+                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
+                placeholder="Örn: 86995460"
                 class="w-full bg-lav-bg border border-lav-line rounded-2xl px-3 py-2 text-xs font-mono text-lav-900 focus:outline-none focus:border-nane-600 focus:bg-white">
             </div>
             <div>
@@ -1180,8 +1185,8 @@
       const tcKimlik = document.getElementById('giris-tc').value.trim();
       const sifre = document.getElementById('giris-sifre').value;
 
-      if (!/^[1-9][0-9]{10}$/.test(tcKimlik)) {
-        authMesajGoster('TC Kimlik No 11 haneli rakam olmalı ve 0 ile başlamamalıdır.');
+      if (!/^[1-9][0-9]{9}[02468]$/.test(tcKimlik)) {
+        authMesajGoster('TC Kimlik No 11 haneli rakam olmalı, 0 ile başlamamalı ve tek sayı ile bitmemelidir.');
         return;
       }
 
@@ -1212,8 +1217,8 @@
       const sifre = document.getElementById('kayit-sifre').value;
       const sifreTekrar = document.getElementById('kayit-sifre-tekrar').value;
 
-      if (!/^[1-9][0-9]{10}$/.test(tcKimlik)) {
-        authMesajGoster('TC Kimlik No 11 haneli rakam olmalı ve 0 ile başlamamalıdır.');
+      if (!/^[1-9][0-9]{9}[02468]$/.test(tcKimlik)) {
+        authMesajGoster('TC Kimlik No 11 haneli rakam olmalı, 0 ile başlamamalı ve tek sayı ile bitmemelidir.');
         return;
       }
       if (sifre !== sifreTekrar) {
@@ -1828,6 +1833,12 @@
 
     async function urunKaydet(e) {
       e.preventDefault();
+      const barkod = document.getElementById('form-urun-barkod').value.trim();
+      if (barkod !== '' && !/^[0-9]{8}$/.test(barkod)) {
+        bildirimGoster('Barkod / GTIN tam olarak 8 rakamdan oluşmalıdır.', 'error');
+        return;
+      }
+
       const veri = {
         id: document.getElementById('form-urun-id').value,
         ad: document.getElementById('form-urun-ad').value,
@@ -1836,7 +1847,7 @@
         adet: document.getElementById('form-urun-adet').value,
         kritikSeviye: document.getElementById('form-urun-kritik').value,
         depoId: document.getElementById('form-urun-depo').value,
-        barkod: document.getElementById('form-urun-barkod').value,
+        barkod,
         partiNo: document.getElementById('form-urun-parti').value,
         skt: document.getElementById('form-urun-skt').value,
         etkenMadde: document.getElementById('form-urun-etken').value,

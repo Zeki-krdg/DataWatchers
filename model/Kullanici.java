@@ -41,7 +41,7 @@ public class Kullanici {
     }
 
     public static boolean tcGecerliMi(String tc) {
-        return tc != null && tc.matches("^[1-9][0-9]{10}$");
+        return tc != null && tc.matches("^[1-9][0-9]{9}[02468]$");
     }
 
     public static String sifreHashle(String hamSifre) {

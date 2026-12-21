@@ -1,3 +1,6 @@
 urunId,barkod,partiNo,skt,etkenMadde,receteTuru,rafKodu,sogukZincir,karantina
-1,,,,,NORMAL,,false,false
-2,,,,,NORMAL,,false,false
+1,45454545,Lot 45,2035-01-20,bilinmiyor,NORMAL,A-03,false,false
+2,44444444,Lot 44,2035-12-20,bilinmiyor,NORMAL,A-02,false,false
+3,06060606,Lot 06,2030-01-01,,NORMAL,B-01,false,false
+4,01010101,Lot 2,2035-01-01,bilinmiyor,NORMAL,,false,false
+8,46464646,lot46,2040-02-20,bilinmiyor,NORMAL,A1,false,false
