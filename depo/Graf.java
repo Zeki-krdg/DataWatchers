@@ -1,75 +1,100 @@
 package depo;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 
 public class Graf {
-    private int dugumSayisi;
-    private List<List<Integer>> komsular;
+    private int depoSayisi;
+    private List<List<Integer>> komsuListesi;
 
-    public Graf(int dugumSayisi) {
-        this.dugumSayisi = dugumSayisi;
-        this.komsular = new ArrayList<>();
-        for (int i = 0; i < dugumSayisi; i++) {
-            komsular.add(new ArrayList<>());
+    public Graf(int depoSayisi) {
+        this.depoSayisi = depoSayisi;
+        komsuListesi = new ArrayList<>();
+        for (int i = 0; i < depoSayisi; i++) {
+            komsuListesi.add(new ArrayList<>());
         }
     }
 
+    // Depolar arasina yol ekleme
     public void yolEkle(int u, int v) {
-        if (u >= 0 && u < dugumSayisi && v >= 0 && v < dugumSayisi) {
-            komsular.get(u).add(v);
-            komsular.get(v).add(u);
-        }
+        komsuListesi.get(u).add(v);
+        komsuListesi.get(v).add(u);
     }
 
+    // BFS ile en az aktarmali yolu bulma
     public int enKisaYolBFS(int baslangic, int hedef) {
-        List<Integer> rota = enKisaRotaBFS(baslangic, hedef);
-        if (rota.isEmpty()) {
-            return -1; // Yol bulunamadıysa
-        }
-        return rota.size() - 1;
-    }
+        if (baslangic == hedef)
+            return 0;
 
-    public List<Integer> enKisaRotaBFS(int baslangic, int hedef) {
-        List<Integer> rota = new ArrayList<>();
-        if (baslangic < 0 || baslangic >= dugumSayisi || hedef < 0 || hedef >= dugumSayisi) {
-            return rota;
-        }
-
-        boolean[] ziyaret = new boolean[dugumSayisi];
-        int[] onceki = new int[dugumSayisi];
-        Arrays.fill(onceki, -1);
-
+        boolean[] ziyaretEdildi = new boolean[depoSayisi];
         Queue<Integer> kuyruk = new LinkedList<>();
-        ziyaret[baslangic] = true;
+
+        ziyaretEdildi[baslangic] = true;
         kuyruk.add(baslangic);
 
+        int adimSayisi = 0;
+
         while (!kuyruk.isEmpty()) {
-            int suan = kuyruk.poll();
-            if (suan == hedef) {
-                break;
-            }
-            for (int komsu : komsular.get(suan)) {
-                if (!ziyaret[komsu]) {
-                    ziyaret[komsu] = true;
-                    onceki[komsu] = suan;
-                    kuyruk.add(komsu);
+            int boyut = kuyruk.size();
+            adimSayisi++;
+
+            for (int i = 0; i < boyut; i++) {
+                int mevcut = kuyruk.poll();
+
+                for (int komsu : komsuListesi.get(mevcut)) {
+                    if (komsu == hedef) {
+                        return adimSayisi; // Kaç depo aktarmayla gidildiğini döner
+                    }
+                    if (!ziyaretEdildi[komsu]) {
+                        ziyaretEdildi[komsu] = true;
+                        kuyruk.add(komsu);
+                    }
                 }
             }
         }
 
-        if (!ziyaret[hedef]) {
+        return -1; // Yol yoksa
+    }
+
+    // BFS ile başlangıçtan hedefe en kısa aktarma rotasını (düğüm indeksleri olarak) döndürür
+    public List<Integer> enKisaRotaBFS(int baslangic, int hedef) {
+        List<Integer> rota = new ArrayList<>();
+        if (baslangic < 0 || hedef < 0 || baslangic >= depoSayisi || hedef >= depoSayisi) {
+            return rota;
+        }
+        if (baslangic == hedef) {
+            rota.add(baslangic);
             return rota;
         }
 
-        for (int adim = hedef; adim != -1; adim = onceki[adim]) {
-            rota.add(adim);
+        boolean[] ziyaretEdildi = new boolean[depoSayisi];
+        int[] ebeveyn = new int[depoSayisi];
+        java.util.Arrays.fill(ebeveyn, -1);
+        Queue<Integer> kuyruk = new LinkedList<>();
+
+        ziyaretEdildi[baslangic] = true;
+        kuyruk.add(baslangic);
+
+        while (!kuyruk.isEmpty()) {
+            int mevcut = kuyruk.poll();
+            for (int komsu : komsuListesi.get(mevcut)) {
+                if (!ziyaretEdildi[komsu]) {
+                    ziyaretEdildi[komsu] = true;
+                    ebeveyn[komsu] = mevcut;
+                    if (komsu == hedef) {
+                        int adim = hedef;
+                        while (adim != -1) {
+                            rota.add(0, adim);
+                            adim = ebeveyn[adim];
+                        }
+                        return rota;
+                    }
+                    kuyruk.add(komsu);
+                }
+            }
         }
-        Collections.reverse(rota);
         return rota;
     }
 }
